@@ -68,10 +68,15 @@ assert(providerCatalog.models['tencent/hy3:free'].has_pricing === false, 'Remove
 assert(providerCatalog.models['anthropic/claude-opus-4.8-fast'].has_pricing === false, 'Removed OpenRouter fast routes should remain explicit unknowns rather than borrowing direct-provider pricing');
 assert(providerCatalog.models['nvidia/nemotron-3-super-120b-a12b:free'].has_pricing === false, 'Removed OpenRouter free routes should remain explicit unknowns rather than borrowing paid-route pricing');
 assert(providerCatalog.models['gpt-reserve'].has_pricing === false, 'Codex inventory models without public API rates should remain explicit unknowns');
+assert(providerCatalog.models['codex-auto-review'].has_pricing === false, 'Non-public Codex cache identifiers should remain explicit unknowns');
+assert(providerCatalog.models['xiaomi/mimo-v2.5'].has_pricing === false, 'Removed OpenRouter inventory routes should not fall back to generic pricing');
+assert(providerCatalog.models['xiaomi/mimo-v2.5-pro'].has_pricing === false, 'Removed OpenRouter Pro inventory routes should not fall back to generic pricing');
 assert(providerCatalog.models['stealth/ox-alpha'].has_pricing === false, 'Unconfirmed Hermes free suggestions should become explicit unknowns instead of invented zero prices');
 assert(providerCatalog.models['stealth/missingno'].has_pricing === false, 'Hermes-only models without a public token rate should be explicit unknowns');
 assert(providerCatalog.models['stepfun/step-3.7-flash:free'].has_pricing === true, 'Current Nous free models with public zero token rates should be catalog priced');
-assert(providerCatalog.models['stepfun/step-3.7-flash:free'].pricing_source === 'nous-public-catalog:2026-11-22:zero-token-rate', 'Nous zero-rate pricing should retain dated public provenance');
+assert(providerCatalog.models['stepfun/step-3.7-flash:free'].pricing_source === 'nous-public-catalog:2026-11-29:zero-token-rate', 'Nous zero-rate pricing should retain dated public provenance');
+assert(providerCatalog.models['meituan/longcat-2.5:free'].has_pricing === false, 'Nous routes removed from the current public catalog should stop using stale zero rates');
+assert(providerCatalog.models['qwen/qwen4-max:free'].has_pricing === false, 'Nous routes removed from current recommendations should stop using stale zero rates');
 assert(providerCatalog.models['reflection/beam-1.0-501b-a23b:free'].has_pricing === false, 'Stale Hermes suggestions absent from the current public catalog should be explicit unknowns');
 assert(providerCatalog.models['stealth/crouton-alpha'].has_pricing === false, 'Removed Hermes suggestions should not retain stale free pricing');
 assert(providerCatalog.models['inclusionai/ling-3.0-flash-fin:free'].has_pricing === false, 'Removed Hermes routes should become explicit unknowns instead of generic paid fallbacks');
@@ -86,7 +91,7 @@ assert(providerCatalog.models['glm-5.3-flash'].output_rate_per_million === 0.5, 
 assert(providerCatalog.models['ollama-cloud/gemma4'].cached_input_rate_per_million === 0.05, 'Ollama Cloud Gemma 4 should use Ollama public cache pricing');
 assert(providerCatalog.aliases['ollama-cloud/nemotron-3-nano:30b'].target_model_id === 'ollama-cloud/nemotron-3-nano', 'Ollama model variants should resolve to their published cloud rate');
 assert(providerCatalog.models['ollama-cloud/qwen3.5:397b'].has_pricing === false, 'Ollama Cloud models absent from the current public pricing table should be explicit unknowns');
-assert(providerCatalog.aliases['ollama-cloud/qwen3.5:397b'].pricing_source === 'ollama-cloud-pricing:2026-11-22:not-listed-in-current-table', 'Removed Ollama Cloud prices should retain dated unknown provenance');
+assert(providerCatalog.aliases['ollama-cloud/qwen3.5:397b'].pricing_source === 'ollama-cloud-pricing:2026-11-29:not-listed-in-current-table', 'Removed Ollama Cloud prices should retain dated unknown provenance');
 assert(catalog.catalog_id === 'openrouter-public-catalog:' + new Date(catalog.refreshed_at).toISOString().slice(0, 10), 'Catalog snapshot should be versioned with the UTC refresh date');
 assert(catalog.models['openai/gpt-5.4'].input_rate_per_million === 2.5, 'GPT-5.4 prompt pricing should come from the catalog');
 assert(catalog.models['anthropic/claude-sonnet-5'].cache_write_input_rate_per_million === 2.5, 'Claude Sonnet 5 cache write pricing should come from the catalog');

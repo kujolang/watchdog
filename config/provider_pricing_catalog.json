@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "catalog_id": "watchdog-provider-catalog:2026-11-22",
+  "catalog_id": "watchdog-provider-catalog:2026-11-29",
   "models": {
     "gpt-4.1": {
       "model_id": "gpt-4.1",
@@ -217,6 +217,16 @@
       "priced_model": "gpt-reserve",
       "has_pricing": false,
       "pricing_source": "openai-api-pricing:2026-11-22:not-listed-on-public-pricing-page",
+      "input_rate_per_million": 0.0,
+      "output_rate_per_million": 0.0,
+      "cached_input_rate_per_million": 0.0,
+      "cache_write_input_rate_per_million": 0.0
+    },
+    "codex-auto-review": {
+      "model_id": "codex-auto-review",
+      "priced_model": "codex-auto-review",
+      "has_pricing": false,
+      "pricing_source": "openai-api-pricing:2026-11-29:not-listed-on-public-pricing-page",
       "input_rate_per_million": 0.0,
       "output_rate_per_million": 0.0,
       "cached_input_rate_per_million": 0.0,
@@ -652,6 +662,26 @@
       "cached_input_rate_per_million": 0.0,
       "cache_write_input_rate_per_million": 0.0
     },
+    "xiaomi/mimo-v2.5": {
+      "model_id": "xiaomi/mimo-v2.5",
+      "priced_model": "xiaomi/mimo-v2.5",
+      "has_pricing": false,
+      "pricing_source": "openrouter-public-catalog:2026-11-29:not-listed-in-current-catalog",
+      "input_rate_per_million": 0.0,
+      "output_rate_per_million": 0.0,
+      "cached_input_rate_per_million": 0.0,
+      "cache_write_input_rate_per_million": 0.0
+    },
+    "xiaomi/mimo-v2.5-pro": {
+      "model_id": "xiaomi/mimo-v2.5-pro",
+      "priced_model": "xiaomi/mimo-v2.5-pro",
+      "has_pricing": false,
+      "pricing_source": "openrouter-public-catalog:2026-11-29:not-listed-in-current-catalog",
+      "input_rate_per_million": 0.0,
+      "output_rate_per_million": 0.0,
+      "cached_input_rate_per_million": 0.0,
+      "cache_write_input_rate_per_million": 0.0
+    },
     "poolside/laguna-m1:free": {
       "model_id": "poolside/laguna-m1:free",
       "priced_model": "poolside/laguna-m1:free",
@@ -716,7 +746,7 @@
       "model_id": "stepfun/step-3.7-flash:free",
       "priced_model": "stepfun/step-3.7-flash:free",
       "has_pricing": true,
-      "pricing_source": "nous-public-catalog:2026-11-22:zero-token-rate",
+      "pricing_source": "nous-public-catalog:2026-11-29:zero-token-rate",
       "input_rate_per_million": 0.0,
       "output_rate_per_million": 0.0,
       "cached_input_rate_per_million": 0.0,
@@ -726,7 +756,7 @@
       "model_id": "upstage/solar-mini4:free",
       "priced_model": "upstage/solar-mini4:free",
       "has_pricing": true,
-      "pricing_source": "nous-public-catalog:2026-11-22:zero-token-rate",
+      "pricing_source": "nous-public-catalog:2026-11-29:zero-token-rate",
       "input_rate_per_million": 0.0,
       "output_rate_per_million": 0.0,
       "cached_input_rate_per_million": 0.0,
@@ -735,8 +765,8 @@
     "meituan/longcat-2.5:free": {
       "model_id": "meituan/longcat-2.5:free",
       "priced_model": "meituan/longcat-2.5:free",
-      "has_pricing": true,
-      "pricing_source": "nous-public-catalog:2026-11-22:zero-token-rate",
+      "has_pricing": false,
+      "pricing_source": "nous-public-catalog:2026-11-29:not-listed-in-current-catalog",
       "input_rate_per_million": 0.0,
       "output_rate_per_million": 0.0,
       "cached_input_rate_per_million": 0.0,
@@ -745,8 +775,8 @@
     "qwen/qwen4-max:free": {
       "model_id": "qwen/qwen4-max:free",
       "priced_model": "qwen/qwen4-max:free",
-      "has_pricing": true,
-      "pricing_source": "nous-recommended-models:2026-11-22:zero-token-rate",
+      "has_pricing": false,
+      "pricing_source": "nous-recommended-models:2026-11-29:not-listed-in-current-catalog",
       "input_rate_per_million": 0.0,
       "output_rate_per_million": 0.0,
       "cached_input_rate_per_million": 0.0,
@@ -756,7 +786,7 @@
       "model_id": "tencent/hy4-flash:free",
       "priced_model": "tencent/hy4-flash:free",
       "has_pricing": true,
-      "pricing_source": "nous-recommended-models:2026-11-22:zero-token-rate",
+      "pricing_source": "nous-public-catalog:2026-11-29:zero-token-rate",
       "input_rate_per_million": 0.0,
       "output_rate_per_million": 0.0,
       "cached_input_rate_per_million": 0.0,
@@ -876,7 +906,7 @@
       "model_id": "ollama-cloud/mistral-large-3",
       "priced_model": "ollama-cloud/mistral-large-3",
       "has_pricing": false,
-      "pricing_source": "ollama-cloud-pricing:2026-11-22:not-listed-in-current-table",
+      "pricing_source": "ollama-cloud-pricing:2026-11-29:not-listed-in-current-table",
       "input_rate_per_million": 0.0,
       "output_rate_per_million": 0.0,
       "cached_input_rate_per_million": 0.0,
@@ -896,7 +926,7 @@
       "model_id": "ollama-cloud/nemotron-3-nano",
       "priced_model": "ollama-cloud/nemotron-3-nano",
       "has_pricing": false,
-      "pricing_source": "ollama-cloud-pricing:2026-11-22:not-listed-in-current-table",
+      "pricing_source": "ollama-cloud-pricing:2026-11-29:not-listed-in-current-table",
       "input_rate_per_million": 0.0,
       "output_rate_per_million": 0.0,
       "cached_input_rate_per_million": 0.0,
@@ -926,7 +956,7 @@
       "model_id": "ollama-cloud/qwen3.5:397b",
       "priced_model": "ollama-cloud/qwen3.5:397b",
       "has_pricing": false,
-      "pricing_source": "ollama-cloud-pricing:2026-11-22:not-listed-in-current-table",
+      "pricing_source": "ollama-cloud-pricing:2026-11-29:not-listed-in-current-table",
       "input_rate_per_million": 0.0,
       "output_rate_per_million": 0.0,
       "cached_input_rate_per_million": 0.0,
@@ -984,7 +1014,7 @@
     },
     "ollama-cloud/qwen3.5:397b": {
       "target_model_id": "ollama-cloud/qwen3.5:397b",
-      "pricing_source": "ollama-cloud-pricing:2026-11-22:not-listed-in-current-table"
+      "pricing_source": "ollama-cloud-pricing:2026-11-29:not-listed-in-current-table"
     },
     "ollama-cloud/minimax-m2.7": {
       "target_model_id": "minimax-m2.7",
@@ -1024,7 +1054,7 @@
     },
     "ollama-cloud/mistral-large-3:675b": {
       "target_model_id": "ollama-cloud/mistral-large-3",
-      "pricing_source": "ollama-cloud-pricing:2026-11-22:not-listed-in-current-table"
+      "pricing_source": "ollama-cloud-pricing:2026-11-29:not-listed-in-current-table"
     },
     "ollama-cloud/nemotron-3-ultra": {
       "target_model_id": "ollama-cloud/nemotron-3-ultra",
@@ -1032,7 +1062,7 @@
     },
     "ollama-cloud/nemotron-3-nano:30b": {
       "target_model_id": "ollama-cloud/nemotron-3-nano",
-      "pricing_source": "ollama-cloud-pricing:2026-11-22:not-listed-in-current-table"
+      "pricing_source": "ollama-cloud-pricing:2026-11-29:not-listed-in-current-table"
     },
     "ollama-cloud/nemotron-3-super": {
       "target_model_id": "ollama-cloud/nemotron-3-super",

@@ -75,9 +75,9 @@ assert.equal(directFable52.cache_write_input_rate_per_million, 10);
 assert.equal(directFable52.output_rate_per_million, 40);
 
 const glm52 = resolvePricing('z-ai/glm-5.2', { providerCatalog, openrouterCatalog });
-assert.equal(glm52.input_rate_per_million, 0.62);
-assert.equal(glm52.output_rate_per_million, 2.42);
-assert.equal(glm52.cached_input_rate_per_million, 0.14);
+assert.equal(glm52.input_rate_per_million, 0.007);
+assert.equal(glm52.output_rate_per_million, 6.8);
+assert.equal(glm52.cached_input_rate_per_million, 0.006);
 
 const alias = resolvePricing('~anthropic/claude-haiku-latest', { providerCatalog, openrouterCatalog });
 assert.equal(alias.pricing_kind, 'catalog');
@@ -116,6 +116,10 @@ assert.match(codexSpark.pricing_source, /not-supported-in-public-api-model-cache
 const codexReserve = resolvePricing('gpt-reserve', { providerCatalog, openrouterCatalog });
 assert.equal(codexReserve.pricing_kind, 'unknown');
 assert.match(codexReserve.pricing_source, /not-listed-on-public-pricing-page$/);
+
+const codexAutoReview = resolvePricing('codex-auto-review', { providerCatalog, openrouterCatalog });
+assert.equal(codexAutoReview.pricing_kind, 'unknown');
+assert.match(codexAutoReview.pricing_source, /not-listed-on-public-pricing-page$/);
 
 const deepSeekChat = resolvePricing('deepseek-chat', { providerCatalog, openrouterCatalog });
 assert.equal(deepSeekChat.pricing_kind, 'catalog');
@@ -211,11 +215,29 @@ const retiredOpenRouterFree = resolvePricing('nvidia/nemotron-3-super-120b-a12b:
 assert.equal(retiredOpenRouterFree.pricing_kind, 'unknown');
 assert.match(retiredOpenRouterFree.pricing_source, /not-listed-in-current-catalog$/);
 
+for (const retiredXiaomiModel of ['xiaomi/mimo-v2.5', 'xiaomi/mimo-v2.5-pro']) {
+	const retiredXiaomi = resolvePricing(retiredXiaomiModel, { providerCatalog, openrouterCatalog });
+	assert.equal(retiredXiaomi.pricing_kind, 'unknown');
+	assert.match(retiredXiaomi.pricing_source, /^openrouter-public-catalog:2026-11-29:not-listed-in-current-catalog$/);
+}
+
 const hermesStepfun = resolvePricing('stepfun/step-3.7-flash:free', { providerCatalog, openrouterCatalog });
 assert.equal(hermesStepfun.pricing_kind, 'catalog');
 assert.equal(hermesStepfun.input_rate_per_million, 0);
 assert.equal(hermesStepfun.output_rate_per_million, 0);
 assert.match(hermesStepfun.pricing_source, /^nous-public-catalog:/);
+
+const hermesTencent = resolvePricing('tencent/hy4-flash:free', { providerCatalog, openrouterCatalog });
+assert.equal(hermesTencent.pricing_kind, 'catalog');
+assert.equal(hermesTencent.input_rate_per_million, 0);
+assert.equal(hermesTencent.output_rate_per_million, 0);
+assert.match(hermesTencent.pricing_source, /^nous-public-catalog:2026-11-29:/);
+
+for (const retiredNousModel of ['meituan/longcat-2.5:free', 'qwen/qwen4-max:free']) {
+	const retiredNous = resolvePricing(retiredNousModel, { providerCatalog, openrouterCatalog });
+	assert.equal(retiredNous.pricing_kind, 'unknown');
+	assert.match(retiredNous.pricing_source, /not-listed-in-current-catalog$/);
+}
 
 const retiredHermesBeam = resolvePricing('reflection/beam-1.0-501b-a23b:free', { providerCatalog, openrouterCatalog });
 assert.equal(retiredHermesBeam.pricing_kind, 'unknown');

@@ -21,11 +21,12 @@ node scripts/refresh_openrouter_pricing_catalog.js
 
 This fetches `https://openrouter.ai/api/v1/models`, applies the checked-in alias overrides from [`config/openrouter_pricing_aliases.json`](../config/openrouter_pricing_aliases.json), and rewrites the versioned catalog snapshot.
 
-The November 22, 2026 snapshot contains 476 models. Relative to the November 8
-snapshot, it adds thirty-three newly advertised routes, including GPT-6.2 Astra,
-GPT-6.2 Sol, Claude Fable 5.2, Gemini 4 variants, and Kimi K3.1 Pro batch, removes
-eighteen routes no longer advertised by the catalog, and preserves current
-route-specific prices exactly as returned by OpenRouter.
+The November 29, 2026 snapshot contains 475 models. Relative to the November 22
+snapshot, it adds ten newly advertised routes, removes eleven routes, and updates
+thirty-three existing route records. The removed routes include AI Chat's stale
+`xiaomi/mimo-v2.5` and `xiaomi/mimo-v2.5-pro` suggestions; Watchdog now marks
+those IDs explicitly `unknown` instead of applying its generic fallback.
+Route-specific prices are preserved exactly as returned by OpenRouter.
 These are OpenRouter route estimates, not direct-provider prices.
 
 ## Inspect pricing provenance
@@ -69,6 +70,7 @@ Common `pricing_source` patterns:
 - `openrouter-public-catalog:2026-11-01`
 - `openrouter-public-catalog:2026-11-08`
 - `openrouter-public-catalog:2026-11-22`
+- `openrouter-public-catalog:2026-11-29`
 - `watchdog-fallback-estimate:v1`
 
 ## Reprice historical records
@@ -125,7 +127,7 @@ Apply the same command with `--apply` once the dry-run output looks correct.
 
 ## Provider catalog coverage
 
-The local provider catalog is intentionally versioned and explicit. As of November 22, 2026 it includes:
+The local provider catalog is intentionally versioned and explicit. As of November 29, 2026 it includes:
 
 - direct OpenAI text-token models used by AI Chat such as `gpt-4.1`, `gpt-4.1-mini`, and `o4-mini`, plus current Codex/API inventory models `gpt-6.2-astra`, `gpt-6.2-sol`, `gpt-6-astra`, `gpt-6.1-sol`, `gpt-6.1-terra`, `gpt-6-sol`, `gpt-6-luna`, `gpt-5.6-sol`, `gpt-5.6-terra`, `gpt-5.6-luna`, `gpt-5.5`, `gpt-5.4`, and `gpt-5.4-mini`; GPT-6.2 Astra uses OpenAI's current $8 input, $40 output, $0.40 cache-read, and $10 30-minute cache-write standard short-context rates, while GPT-6.2 Sol uses $2/$10/$0.10/$2.50; `gpt-5.6-sol` and the `gpt-daybreak-blue-latest` equivalent retain their documented promotional rates, and non-public-API `gpt-5.3-codex-spark` remains explicitly `unknown`
 - direct Anthropic models such as `claude-fable-5.2`, `claude-sonnet-5`, `claude-sonnet-5.5`, `claude-opus-5.5`, `claude-opus-4.8`, `claude-haiku-5.5`, and `claude-haiku-4.5`; Fable 5.2 uses Anthropic's current $8 input, $40 output, $0.20 cache-read, and five-minute $10 cache-write rates, while official hyphenated API IDs resolve through explicit aliases and Haiku 5.5 uses the published short-context tier through 100,000 prompt tokens
@@ -155,20 +157,20 @@ the route explicitly `unknown` instead of applying the older rate to new telemet
 
 The current AI Chat Ollama Cloud inventory retains exact published coverage for
 `kimi-k3:cloud`, `gpt-oss:120b`, `gpt-oss:20b`, `gemma4:31b`,
-`nemotron-3-ultra`, and `nemotron-3-super`. The November 22 public pricing table
+`nemotron-3-ultra`, and `nemotron-3-super`. The November 29 public pricing table
 no longer lists `mistral-large-3:675b`, `nemotron-3-nano:30b`, or
 `qwen3.5:397b`, so those consumer suggestions are explicit `unknown` values for
 new telemetry rather than stale catalog estimates.
 
-Nous Portal's public model catalog and recommendation endpoint now provide
+Nous Portal's current public model catalog and recommendation endpoint provide
 explicit zero token rates for `upstage/solar-mini4:free`,
-`meituan/longcat-2.5:free`, `stepfun/step-3.7-flash:free`,
-`qwen/qwen4-max:free`, and `tencent/hy4-flash:free`. Watchdog records those as
-zero-rate catalog entries with dated Nous provenance. AI Chat's checked-in
-Hermes snapshot still includes `reflection/beam-1.0-501b-a23b:free` and
-`stealth/crouton-alpha`, which are absent from the current public catalog; they
-remain explicit `unknown` values rather than inheriting a paid route or stale
-free label.
+`stepfun/step-3.7-flash:free`, and `tencent/hy4-flash:free`. Watchdog records
+those as zero-rate catalog entries with dated Nous provenance. AI Chat's
+checked-in Hermes snapshot also includes `meituan/longcat-2.5:free`,
+`reflection/beam-1.0-501b-a23b:free`, and `stealth/crouton-alpha`, which are
+absent from the current public catalog. They remain explicit `unknown` values
+rather than inheriting a stale free label. The previously recommended
+`qwen/qwen4-max:free` route is likewise now explicit `unknown`.
 
 AI Chat's Hermes/Nous Portal suggestions are explicitly `unknown` when their
 provider-specific IDs do not have a stable, exact mapping in the current public
@@ -182,9 +184,10 @@ unknowns rather than generic paid fallbacks. The Anthropic fast suggestion is no
 pricing because OpenRouter no longer advertises that route and its routing and
 billing semantics cannot be assumed from the name alone.
 
-The Codex model cache currently includes `gpt-reserve`, but OpenAI does not list
-that identifier on its public API pricing page. Watchdog therefore records it as
-explicitly `unknown` rather than applying the generic fallback estimate.
+The Codex model cache currently includes `gpt-reserve` and `codex-auto-review`,
+but OpenAI does not list either identifier on its public API pricing page.
+Watchdog therefore records both as explicitly `unknown` rather than applying
+the generic fallback estimate.
 
 ## Limitations
 
