@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "catalog_id": "watchdog-provider-catalog:2026-11-29",
+  "catalog_id": "watchdog-provider-catalog:2026-12-07",
   "models": {
     "gpt-4.1": {
       "model_id": "gpt-4.1",
@@ -136,7 +136,7 @@
       "model_id": "gpt-5.6-sol",
       "priced_model": "gpt-5.6-sol",
       "has_pricing": true,
-      "pricing_source": "openai-api-pricing:2026-11-22:promotional-through-2026-11-30:standard-short-context",
+      "pricing_source": "openai-api-pricing:2026-12-07:standard-short-context",
       "input_rate_per_million": 4.0,
       "output_rate_per_million": 20.0,
       "cached_input_rate_per_million": 0.4,
@@ -151,6 +151,16 @@
       "output_rate_per_million": 12.0,
       "cached_input_rate_per_million": 0.2,
       "cache_write_input_rate_per_million": 2.5
+    },
+    "gpt-5.6-cyber": {
+      "model_id": "gpt-5.6-cyber",
+      "priced_model": "gpt-5.6-cyber",
+      "has_pricing": true,
+      "pricing_source": "openai-api-pricing:2026-12-07:standard-short-context",
+      "input_rate_per_million": 12.5,
+      "output_rate_per_million": 75.0,
+      "cached_input_rate_per_million": 1.25,
+      "cache_write_input_rate_per_million": 15.625
     },
     "gpt-5.6-luna": {
       "model_id": "gpt-5.6-luna",
@@ -196,11 +206,21 @@
       "model_id": "gpt-daybreak-blue-latest",
       "priced_model": "gpt-5.6-sol",
       "has_pricing": true,
-      "pricing_source": "openai-api-pricing:2026-11-22#documented-gpt-5.6-sol-alias-promotional-through-2026-11-30",
+      "pricing_source": "openai-api-pricing:2026-12-07#documented-gpt-5.6-sol-alias",
       "input_rate_per_million": 4.0,
       "output_rate_per_million": 20.0,
       "cached_input_rate_per_million": 0.4,
       "cache_write_input_rate_per_million": 5.0
+    },
+    "gpt-daybreak-red-latest": {
+      "model_id": "gpt-daybreak-red-latest",
+      "priced_model": "gpt-5.6-cyber",
+      "has_pricing": true,
+      "pricing_source": "openai-api-pricing:2026-12-07#documented-gpt-5.6-cyber-alias",
+      "input_rate_per_million": 12.5,
+      "output_rate_per_million": 75.0,
+      "cached_input_rate_per_million": 1.25,
+      "cache_write_input_rate_per_million": 15.625
     },
     "gpt-5.3-codex-spark": {
       "model_id": "gpt-5.3-codex-spark",
@@ -271,6 +291,36 @@
       "output_rate_per_million": 40.0,
       "cached_input_rate_per_million": 0.2,
       "cache_write_input_rate_per_million": 10.0
+    },
+    "claude-mythos-5.2": {
+      "model_id": "claude-mythos-5.2",
+      "priced_model": "claude-mythos-5.2",
+      "has_pricing": true,
+      "pricing_source": "anthropic-pricing:2026-12-07:verification-required-standard-5m-cache-write",
+      "input_rate_per_million": 8.0,
+      "output_rate_per_million": 40.0,
+      "cached_input_rate_per_million": 0.2,
+      "cache_write_input_rate_per_million": 10.0
+    },
+    "claude-mythos-5.1": {
+      "model_id": "claude-mythos-5.1",
+      "priced_model": "claude-mythos-5.1",
+      "has_pricing": true,
+      "pricing_source": "anthropic-pricing:2026-12-07:verification-required-standard-5m-cache-write",
+      "input_rate_per_million": 10.0,
+      "output_rate_per_million": 50.0,
+      "cached_input_rate_per_million": 0.25,
+      "cache_write_input_rate_per_million": 12.5
+    },
+    "claude-mythos-5": {
+      "model_id": "claude-mythos-5",
+      "priced_model": "claude-mythos-5",
+      "has_pricing": true,
+      "pricing_source": "anthropic-pricing:2026-12-07:verification-required-standard-5m-cache-write",
+      "input_rate_per_million": 10.0,
+      "output_rate_per_million": 50.0,
+      "cached_input_rate_per_million": 1.0,
+      "cache_write_input_rate_per_million": 12.5
     },
     "claude-sonnet-5.5": {
       "model_id": "claude-sonnet-5.5",
@@ -437,6 +487,16 @@
       "priced_model": "glm-5.2",
       "has_pricing": true,
       "pricing_source": "z-ai-pricing:2026-07-19",
+      "input_rate_per_million": 1.4,
+      "output_rate_per_million": 4.4,
+      "cached_input_rate_per_million": 0.26,
+      "cache_write_input_rate_per_million": 0.0
+    },
+    "glm-5.4": {
+      "model_id": "glm-5.4",
+      "priced_model": "glm-5.4",
+      "has_pricing": true,
+      "pricing_source": "z-ai-pricing:2026-12-07",
       "input_rate_per_million": 1.4,
       "output_rate_per_million": 4.4,
       "cached_input_rate_per_million": 0.26,
@@ -682,6 +742,16 @@
       "cached_input_rate_per_million": 0.0,
       "cache_write_input_rate_per_million": 0.0
     },
+    "google/gemini-2.5-flash": {
+      "model_id": "google/gemini-2.5-flash",
+      "priced_model": "google/gemini-2.5-flash",
+      "has_pricing": false,
+      "pricing_source": "openrouter-public-catalog:2026-12-07:not-listed-in-current-catalog",
+      "input_rate_per_million": 0.0,
+      "output_rate_per_million": 0.0,
+      "cached_input_rate_per_million": 0.0,
+      "cache_write_input_rate_per_million": 0.0
+    },
     "poolside/laguna-m1:free": {
       "model_id": "poolside/laguna-m1:free",
       "priced_model": "poolside/laguna-m1:free",
@@ -745,8 +815,8 @@
     "stepfun/step-3.7-flash:free": {
       "model_id": "stepfun/step-3.7-flash:free",
       "priced_model": "stepfun/step-3.7-flash:free",
-      "has_pricing": true,
-      "pricing_source": "nous-public-catalog:2026-11-29:zero-token-rate",
+      "has_pricing": false,
+      "pricing_source": "nous-public-catalog:2026-12-07:not-listed-in-current-catalog",
       "input_rate_per_million": 0.0,
       "output_rate_per_million": 0.0,
       "cached_input_rate_per_million": 0.0,
@@ -755,8 +825,8 @@
     "upstage/solar-mini4:free": {
       "model_id": "upstage/solar-mini4:free",
       "priced_model": "upstage/solar-mini4:free",
-      "has_pricing": true,
-      "pricing_source": "nous-public-catalog:2026-11-29:zero-token-rate",
+      "has_pricing": false,
+      "pricing_source": "nous-public-catalog:2026-12-07:not-listed-in-current-catalog",
       "input_rate_per_million": 0.0,
       "output_rate_per_million": 0.0,
       "cached_input_rate_per_million": 0.0,
@@ -766,7 +836,7 @@
       "model_id": "meituan/longcat-2.5:free",
       "priced_model": "meituan/longcat-2.5:free",
       "has_pricing": false,
-      "pricing_source": "nous-public-catalog:2026-11-29:not-listed-in-current-catalog",
+      "pricing_source": "nous-public-catalog:2026-12-07:not-listed-in-current-catalog",
       "input_rate_per_million": 0.0,
       "output_rate_per_million": 0.0,
       "cached_input_rate_per_million": 0.0,
@@ -776,7 +846,7 @@
       "model_id": "qwen/qwen4-max:free",
       "priced_model": "qwen/qwen4-max:free",
       "has_pricing": false,
-      "pricing_source": "nous-recommended-models:2026-11-29:not-listed-in-current-catalog",
+      "pricing_source": "nous-recommended-models:2026-12-07:not-listed-in-current-catalog",
       "input_rate_per_million": 0.0,
       "output_rate_per_million": 0.0,
       "cached_input_rate_per_million": 0.0,
@@ -785,8 +855,28 @@
     "tencent/hy4-flash:free": {
       "model_id": "tencent/hy4-flash:free",
       "priced_model": "tencent/hy4-flash:free",
+      "has_pricing": false,
+      "pricing_source": "nous-public-catalog:2026-12-07:not-listed-in-current-catalog",
+      "input_rate_per_million": 0.0,
+      "output_rate_per_million": 0.0,
+      "cached_input_rate_per_million": 0.0,
+      "cache_write_input_rate_per_million": 0.0
+    },
+    "upstage/solar-mini-4-5:free": {
+      "model_id": "upstage/solar-mini-4-5:free",
+      "priced_model": "upstage/solar-mini-4-5:free",
       "has_pricing": true,
-      "pricing_source": "nous-public-catalog:2026-11-29:zero-token-rate",
+      "pricing_source": "nous-public-catalog:2026-12-07:zero-token-rate",
+      "input_rate_per_million": 0.0,
+      "output_rate_per_million": 0.0,
+      "cached_input_rate_per_million": 0.0,
+      "cache_write_input_rate_per_million": 0.0
+    },
+    "stealth/tinsel-alpha": {
+      "model_id": "stealth/tinsel-alpha",
+      "priced_model": "stealth/tinsel-alpha",
+      "has_pricing": true,
+      "pricing_source": "nous-public-catalog:2026-12-07:zero-token-rate",
       "input_rate_per_million": 0.0,
       "output_rate_per_million": 0.0,
       "cached_input_rate_per_million": 0.0,
@@ -796,7 +886,7 @@
       "model_id": "reflection/beam-1.0-501b-a23b:free",
       "priced_model": "reflection/beam-1.0-501b-a23b:free",
       "has_pricing": false,
-      "pricing_source": "nous-public-catalog:2026-11-22:not-listed-in-current-catalog",
+      "pricing_source": "nous-public-catalog:2026-12-07:not-listed-in-current-catalog",
       "input_rate_per_million": 0.0,
       "output_rate_per_million": 0.0,
       "cached_input_rate_per_million": 0.0,
@@ -806,7 +896,7 @@
       "model_id": "stealth/crouton-alpha",
       "priced_model": "stealth/crouton-alpha",
       "has_pricing": false,
-      "pricing_source": "nous-public-catalog:2026-11-22:not-listed-in-current-catalog",
+      "pricing_source": "nous-public-catalog:2026-12-07:not-listed-in-current-catalog",
       "input_rate_per_million": 0.0,
       "output_rate_per_million": 0.0,
       "cached_input_rate_per_million": 0.0,
@@ -967,6 +1057,14 @@
     "claude-fable-5-2": {
       "target_model_id": "claude-fable-5.2",
       "pricing_source": "anthropic-pricing:2026-11-22#official-api-id"
+    },
+    "claude-mythos-5-2": {
+      "target_model_id": "claude-mythos-5.2",
+      "pricing_source": "anthropic-pricing:2026-12-07#official-api-id"
+    },
+    "claude-mythos-5-1": {
+      "target_model_id": "claude-mythos-5.1",
+      "pricing_source": "anthropic-pricing:2026-12-07#official-api-id"
     },
     "claude-opus-5-5": {
       "target_model_id": "claude-opus-5.5",
