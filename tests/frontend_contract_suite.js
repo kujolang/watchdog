@@ -58,10 +58,11 @@ function extractDashboardScript(htmlSource) {
 		throw new Error('Dashboard inline script content extraction failed');
 	}
 
-	let script = contentMatch[1];
-	script = script.replace('const state = {', 'var state = {');
-	script = script.replace(/initializeRangeFilter\(\);\s*loadAll\(\);\s*\/\/ Refresh data in the background[^\n]*\s*setInterval\(\(\) => loadAll\(\{ background: true \}\), 30_000\);/m, '');
-	return script;
+	const script = contentMatch[1];
+	// Evaluate the dashboard helpers without launching a background refresh inside each fixture.
+	const startup = script.lastIndexOf('\ninitializeRangeFilter();');
+	assert.ok(startup >= 0, 'Dashboard startup boundary not found');
+	return script.slice(0, startup).replace('const state = {', 'var state = {');
 }
 
 function createHarness() {
@@ -89,6 +90,7 @@ function createHarness() {
 		elements[id] = makeElement(id, defaults);
 	});
 
+	const unexpectedRequests = [];
 	const context = {
 		console,
 		setInterval() {
@@ -109,13 +111,10 @@ function createHarness() {
 				},
 			},
 		},
-		fetch: async () => ({
-			ok: true,
-			status: 200,
-			async text() {
-				return JSON.stringify({ data: [] });
-			},
-		}),
+		fetch(url) {
+			unexpectedRequests.push(url);
+			throw new Error('Unexpected fetch in the frontend contract harness');
+		},
 		WatchdogDitherCharts: {
 			renderCharts(data) {
 				renderedCharts.value = data;
@@ -151,6 +150,7 @@ function createHarness() {
 
 	vm.createContext(context);
 	vm.runInContext(script, context, { filename: 'dashboard.inline.js' });
+	assert.deepStrictEqual(unexpectedRequests, [], 'Loading dashboard helpers must not start a request');
 
 	return { context, elements, contextClipboard, renderedCharts };
 }
