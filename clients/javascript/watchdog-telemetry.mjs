@@ -23,16 +23,20 @@ function endpointUrl(baseUrl) {
 	return new URL('/telemetry/v2/batches', url);
 }
 
+class InvalidTelemetryBatch extends Error {}
+
 function metadataOnlyBatch(input) {
-	if (!input || input.schema_version !== SCHEMA_VERSION || !Array.isArray(input.records) || input.records.length < 1 || input.records.length > 100) {
-		throw new Error('Expected a watchdog.telemetry.v2 batch with 1-100 records');
+	if (!input || input.schema_version !== SCHEMA_VERSION || !Array.isArray(input.records) || input.records.length < 1 || input.records.length > 100 || input.records.some(record => !record || typeof record !== 'object' || Array.isArray(record))) {
+		throw new InvalidTelemetryBatch('Expected a watchdog.telemetry.v2 batch with 1-100 records');
 	}
 	return {
 		...structuredClone({...input, records: []}),
 		records: input.records.map((source) => {
 			const record = structuredClone({...source, content: []});
-			const transformations = Array.isArray(record.privacy?.transformations) ? record.privacy.transformations.slice(0, 31) : [];
-			if (Array.isArray(source.content) && source.content.length) transformations.push('content_dropped_by_shared_client');
+			const droppedContent = Array.isArray(source.content) && source.content.length > 0;
+			const priorTransformations = record.privacy?.transformations;
+			const transformations = Array.isArray(priorTransformations) ? priorTransformations.slice(0, droppedContent ? 31 : 32) : [];
+			if (droppedContent) transformations.push('content_dropped_by_shared_client');
 			record.content = [];
 			record.privacy = {content_mode: 'off', policy_version: 'watchdog.privacy.v1', transformations};
 			return record;
@@ -43,7 +47,7 @@ function metadataOnlyBatch(input) {
 function encodeBatch(batch) {
 	const encoded = JSON.stringify(batch);
 	if (Buffer.byteLength(encoded) > MAX_BATCH_BYTES) {
-		throw new Error('Telemetry batch exceeds the 512 KiB client limit');
+		throw new InvalidTelemetryBatch('Telemetry batch exceeds the 512 KiB client limit');
 	}
 	return encoded;
 }
@@ -145,15 +149,17 @@ class DurableSpool {
 
 export function createWatchdogTelemetryClient(options = {}) {
 	const endpoint = endpointUrl(options.baseUrl || 'http://127.0.0.1:7700');
-	const endpointHash = createHash('sha256').update(endpoint.origin).digest('hex').slice(0, 16);
+	const token = options.token ? String(options.token) : '';
+	const spoolScope = createHash('sha256')
+		.update(JSON.stringify(['watchdog-spool-v2', endpoint.href, token]))
+		.digest('hex').slice(0, 32);
 	const spool = new DurableSpool({
-		directory: join(options.spoolDirectory || '.watchdog-telemetry-spool', endpointHash),
+		directory: join(options.spoolDirectory || '.watchdog-telemetry-spool', spoolScope),
 		maxBytes: options.maxSpoolBytes,
 		maxFiles: options.maxSpoolFiles,
 		maxAgeMs: options.maxSpoolAgeMs,
 	});
 	const timeoutMs = boundedInt(options.timeoutMs, 3000, 100, 30000);
-	const token = options.token ? String(options.token) : '';
 
 	async function send(encoded) {
 		const controller = new AbortController();
@@ -197,12 +203,15 @@ export function createWatchdogTelemetryClient(options = {}) {
 				await rm(path, {force: true});
 				continue;
 			}
-			try { JSON.parse(text); } catch (error) {
-				if (!(error instanceof SyntaxError)) throw error;
+			let encoded;
+			try {
+				encoded = encodeBatch(metadataOnlyBatch(JSON.parse(text)));
+			} catch (error) {
+				if (!(error instanceof SyntaxError || error instanceof InvalidTelemetryBatch)) throw error;
 				await rm(path, {force: true});
 				continue;
 			}
-			const result = await send(text);
+			const result = await send(encoded);
 			if (result.ok) { await rm(path, {force: true}); sent += 1; continue; }
 			if (!result.retryable) { await rm(path, {force: true}); continue; }
 			retained += 1;

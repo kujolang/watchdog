@@ -50,6 +50,20 @@ try {
 		assert.throws(() => createWatchdogTelemetryClient({baseUrl}), /credentials, query, or fragment/);
 	}
 
+	const firstIdentity = createWatchdogTelemetryClient({spoolDirectory: temp, token: 'fixture-first'});
+	const secondIdentity = createWatchdogTelemetryClient({spoolDirectory: temp, token: 'fixture-second'});
+	globalThis.fetch = async () => { throw new Error('offline fixture'); };
+	await firstIdentity.submit(original);
+	const [priorBatch] = await firstIdentity.spool.files();
+	await writeFile(join(firstIdentity.spool.directory, priorBatch), JSON.stringify(batch));
+	globalThis.fetch = async (_url, options) => {
+		assert.equal(options.headers.Authorization, 'Bearer fixture-first');
+		assert.deepEqual(JSON.parse(options.body).records[0].content, []);
+		return {ok: true, status: 200};
+	};
+	assert.deepEqual(await secondIdentity.flush(), {sent: 0, retained: 0});
+	assert.deepEqual(await firstIdentity.flush(), {sent: 1, retained: 0});
+
 	const bounded = createWatchdogTelemetryClient({spoolDirectory: join(temp, 'bounded'), maxSpoolBytes: 2048, maxSpoolFiles: 1});
 	globalThis.fetch = async () => { throw new Error('offline fixture'); };
 	const firstBatch = {...original, batch_id: 'first'};
