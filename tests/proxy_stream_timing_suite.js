@@ -23,7 +23,7 @@ function timedRequest(port, pathname) {
 		const req = http.request({host: '127.0.0.1', port, method: 'POST', path: pathname, headers: {'content-type': 'application/json', 'content-length': Buffer.byteLength(body)}}, res => {
 			let text = '';
 			res.on('data', chunk => { if (firstByte === null) firstByte = performance.now() - started; text += chunk; });
-			res.on('end', () => resolve({status: res.statusCode, firstByteMs: firstByte, totalMs: performance.now() - started, body: text}));
+			res.on('end', () => resolve({status: res.statusCode, headers: res.headers, firstByteMs: firstByte, totalMs: performance.now() - started, body: text}));
 		});
 		req.on('error', reject); req.end(body);
 	});
@@ -40,7 +40,12 @@ async function run() {
 	let watchdog;
 	try {
 		upstream = http.createServer((req, res) => {
-			res.writeHead(200, {'content-type': 'text/event-stream'});
+			res.writeHead(200, {
+				'content-type': 'text/event-stream',
+				'content-security-policy': "default-src *",
+				'clear-site-data': '"cache"',
+				'cache-control': 'public',
+			});
 			setTimeout(() => res.write(': heartbeat\n\n'), 40);
 			setTimeout(() => res.write('data: {"id":"timing-1","choices":[{"delta":{"content":"hello"}}]}\n\n'), 100);
 			setTimeout(() => res.end('data: {"id":"timing-1","choices":[{"delta":{},"finish_reason":"stop"}],"usage":{"prompt_tokens":1,"completion_tokens":1,"total_tokens":2}}\n\ndata: [DONE]\n\n'), 360);
@@ -54,6 +59,9 @@ async function run() {
 		if (!ready) throw new Error(`Watchdog failed to start\n${output}`);
 		const direct = await timedRequest(upstreamPort, '/v1/chat/completions');
 		const proxied = await timedRequest(watchdogPort, '/proxy/v1/chat/completions');
+		assert.match(proxied.headers['content-security-policy'], /^sandbox;/);
+		assert.equal(proxied.headers['cache-control'], 'no-store');
+		assert.equal(proxied.headers['clear-site-data'] || '', '');
 		assert.ok(direct.firstByteMs < 180, `direct first chunk was unexpectedly late: ${direct.firstByteMs}ms`);
 		assert.ok(proxied.firstByteMs < proxied.totalMs - 100, `proxy did not expose a chunk before completion: first=${proxied.firstByteMs}ms total=${proxied.totalMs}ms`);
 		let records = [];

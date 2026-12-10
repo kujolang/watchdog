@@ -41,7 +41,7 @@ export WDG_BACKUP_ENCRYPTION_KEY_FILE="$HOME/.config/watchdog/backup-encryption-
 
 Production profile startup policy:
 
-- In `WDG_DEPLOYMENT_PROFILE=production`, startup fails closed unless API and proxy token auth are fully configured.
+- In `WDG_DEPLOYMENT_PROFILE=production`, startup fails closed unless API and proxy token auth are configured with distinct credentials.
 - Break-glass override is available via `WDG_ALLOW_INSECURE_STARTUP=true` and should only be used for tightly controlled recovery scenarios.
 
 Start server:
@@ -136,8 +136,8 @@ curl -s -X POST http://127.0.0.1:7700/api/admin/prune \
 ## 5. Backup Strategy
 
 Use the dashboard Backups tab or the protected API to manage online SQLite
-backups. Backups are integrity-checked, receive SHA-256 sidecars, and do not
-require stopping Watchdog.
+backups. Set the destination with `WDG_BACKUP_DIR` in the launch environment.
+Backups receive SHA-256 sidecars and can run while Watchdog is serving requests.
 
 ```bash
 mkdir -p "$HOME/.config/watchdog"
@@ -147,7 +147,7 @@ chmod 600 "$HOME/.config/watchdog/backup-encryption-key"
 curl -s -X PUT http://127.0.0.1:7700/api/admin/backups/settings \
 	-H 'Content-Type: application/json' \
 	-H 'X-Watchdog-Token: replace-with-long-random-token' \
-	-d '{"enabled":true,"interval_minutes":1440,"backup_dir":"/absolute/path/to/Dropbox/Watchdog Backups","retention_count":30,"encryption_enabled":true}'
+	-d '{"enabled":true,"interval_minutes":1440,"retention_count":30,"encryption_enabled":true}'
 
 curl -s -X POST http://127.0.0.1:7700/api/admin/backups/run \
 	-H 'X-Watchdog-Token: replace-with-long-random-token'
@@ -192,9 +192,9 @@ sqlite3 restored-watchdog.db 'PRAGMA quick_check;'
 
 ### Rate-limit trust boundary
 
-Basic session buckets are cooperative accounting: callers control session,
-forwarded-address and Host headers. They are not an abuse-prevention boundary.
-For network exposure, enforce a separate pre-authentication limit at the reverse
-proxy using its authenticated peer identity, strip untrusted forwarding headers,
-and keep both Watchdog token modes enabled. Tenant/project filters do not grant
-separate tenant authorization; the API token grants administrative authority.
+Production basic rate limiting groups requests by the remote TCP peer, so all
+traffic from one reverse proxy consumes the same Watchdog bucket. Configure a
+pre-authentication per-client limit at the reverse proxy and strip untrusted
+forwarding headers there. Local session buckets remain available for cooperative
+accounting. Tenant and project filters are query scopes within the API token’s
+administrative authority.

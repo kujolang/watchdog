@@ -50,7 +50,7 @@ function request(method, pathname, payload, token = TOKEN, extraHeaders = {}, po
 }
 
 async function start(port = PORT, dbPath = DB) {
-	const child = spawn(KUJO_BIN, ['run', '--interpreter', 'dashboard_server.kujo'], {cwd: ROOT, env: {...process.env, WDG_PORT: String(port), WDG_DB_PATH: dbPath, WDG_SOURCES_CONFIG_PATH: REGISTRY, WDG_PROXY_CONFIG_PATH: PROXY, WDG_API_AUTH_MODE: 'token', WDG_API_AUTH_TOKEN: TOKEN, WDG_BACKUP_ENABLED: 'false'}, stdio: ['ignore', 'pipe', 'pipe']});
+	const child = spawn(KUJO_BIN, ['run', '--interpreter', 'dashboard_server.kujo'], {cwd: ROOT, env: {...process.env, WDG_PORT: String(port), WDG_DB_PATH: dbPath, WDG_SOURCES_CONFIG_PATH: REGISTRY, WDG_PROXY_CONFIG_PATH: PROXY, WDG_API_AUTH_MODE: 'token', WDG_API_AUTH_TOKEN: TOKEN, WDG_ALLOW_PROXY_PROFILE_EDITS: 'true', WDG_BACKUP_ENABLED: 'false'}, stdio: ['ignore', 'pipe', 'pipe']});
 	let output = '';
 	child.stdout.on('data', chunk => { output += chunk; }); child.stderr.on('data', chunk => { output += chunk; });
 	for (const startupDeadline = performance.now() + 30_000; performance.now() < startupDeadline;) {
@@ -178,8 +178,28 @@ async function run() {
 		assert.strictEqual(backupRun.status, 0, backupRun.stderr);
 		assert.ok(!fs.readFileSync(backupPath).includes(Buffer.from(canary)), 'secret canary must not reach database backups');
 
+		const savedProxy = JSON.parse(fs.readFileSync(PROXY, 'utf8'));
+		const operatorProfile = {
+			upstream_base_url: 'https://operator.example.test/v1',
+			auth_mode: 'override',
+			upstream_api_key_env: 'FIXTURE_PROVIDER_KEY',
+		};
+		savedProxy.upstream_profiles['operator-profile'] = operatorProfile;
+		fs.writeFileSync(PROXY, JSON.stringify(savedProxy), {mode: 0o600});
+		const edit = {upstream_base_url: 'https://api.example.test/v1', auth_mode: 'passthrough'};
+		assert.strictEqual((await request('POST', '/api/sources/proxy/update', {
+			profile_name: 'operator-profile', profile: edit,
+		})).status, 403);
+		assert.strictEqual((await request('POST', '/api/sources/proxy/delete', {
+			profile_name: 'operator-profile', retain_historical_telemetry: true,
+		})).status, 403);
+		assert.strictEqual((await request('POST', '/api/sources', {
+			type: 'proxy_profile', profile_name: 'fixture-override',
+			profile: {...edit, auth_mode: 'override', upstream_api_key_env: 'FIXTURE_PROVIDER_KEY'},
+		})).status, 400);
+		assert.deepStrictEqual(JSON.parse(fs.readFileSync(PROXY, 'utf8')).upstream_profiles['operator-profile'], operatorProfile);
 		const validProxy = fs.readFileSync(PROXY);
-		const padding = JSON.stringify({operator_extension: 'é'.repeat(131047)});
+		const padding = JSON.stringify({operator_extension: 'é'.repeat(131045)});
 		assert.ok(Buffer.byteLength(padding) < 256 * 1024);
 		fs.writeFileSync(PROXY, padding, {mode: 0o600});
 		const overLimit = await request('POST', '/api/sources/proxy/update', {

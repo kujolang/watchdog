@@ -180,6 +180,7 @@ async function run() {
 		watchdog = await startWatchdog(watchdogPort, dbPath, cfgPath, {
 			WDG_PROXY_AUTHZ_MODE: 'token',
 			WDG_PROXY_AUTHZ_TOKEN: 'proxy-secret',
+			WDG_API_AUTH_TOKEN: 'api-fixture-credential',
 			WDG_PROXY_AUTHZ_ALLOWLIST: '/healthz,/readyz,/proxy/v1/models',
 		});
 
@@ -188,6 +189,9 @@ async function run() {
 
 		const allowlistResp = await httpRequest(watchdogPort, 'GET', '/proxy/v1/models');
 		assert.strictEqual(allowlistResp.status, 200, 'allowlisted proxy route should bypass proxy token auth');
+		const allowlistedWrite = await httpRequest(watchdogPort, 'POST', '/proxy/v1/models', {'X-Observe-Session-Id': 'allowlist-method'});
+		assert.strictEqual(allowlistedWrite.status, 401, 'proxy allowlist must apply only to GET');
+
 
 		const missingTokenResp = await httpRequest(
 			watchdogPort,
@@ -219,6 +223,7 @@ async function run() {
 			{
 				'Content-Type': 'application/json',
 				'X-Watchdog-Proxy-Token': 'proxy-secret',
+				Authorization: 'Bearer api-fixture-credential',
 			},
 			JSON.stringify({ model: 'gpt-4.1-mini', messages: [{ role: 'user', content: 'header token' }] })
 		);
@@ -237,6 +242,7 @@ async function run() {
 		assert.strictEqual(validBearerResp.status, 200, 'proxy route should accept Authorization bearer token');
 
 		assert.strictEqual(stub.received.length, 3, 'only allowlisted and authorized proxy calls should reach upstream');
+		assert.strictEqual(stub.received[1].authorization, '', 'API bearer credential leaked to upstream');
 		assert.strictEqual(stub.received[2].authorization, '', 'gateway bearer credential leaked to upstream');
 		// Give each credential scenario its own bounded session budget in the CI rate-limit matrix.
 		for (const stream of [false, true]) {

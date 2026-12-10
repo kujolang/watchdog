@@ -46,14 +46,18 @@ Mutations that would exceed the 256 KiB UTF-8 file limit return HTTP 400.
 Deleting a registration removes metadata only. The request must acknowledge
 `retain_historical_telemetry: true`; telemetry stays subject to normal retention.
 
-Proxy-profile changes reuse `watchdog_proxy_config.json` and preserve unknown
-valid profile fields. Only profile name, normalized upstream base URL,
-`passthrough`/`override` mode, an environment-variable name, display name, and
-enabled state are accepted. Credential values are never accepted or returned.
-The `default` profile is read-only. Profile writes are atomic and private. The
-proxy reads the configured named profile at the start of each new request, so
-create, update, disable, and delete changes apply without restarting Watchdog.
-An in-flight request keeps the configuration snapshot it started with.
+Proxy-profile changes through the API require operator opt-in with
+`WDG_ALLOW_PROXY_PROFILE_EDITS=true`. Enable this only when API token holders
+are trusted to choose where proxied requests and client-supplied credentials
+are sent. API-managed profiles use passthrough authentication. HTTPS targets
+use private-address filtering and pinned DNS. Explicit loopback HTTP is
+supported for local providers. Default and credential-bearing profiles are
+read-only in the API. Set their upstream URL and credentials in the
+operator-owned `watchdog_proxy_config.json`.
+
+Profile writes are atomic and private and preserve unknown valid profile fields.
+Changes apply to new requests without restarting Watchdog. In-flight requests
+keep the configuration snapshot they started with.
 
 ## API
 

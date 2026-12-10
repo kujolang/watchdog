@@ -35,7 +35,7 @@ from telemetry_otlp_protobuf import watchdog_otlp_protobuf_decode, watchdog_otlp
 from source_management import watchdog_sources_contract_version, watchdog_sources_registry_version
 from source_management import watchdog_sources_load_registry, watchdog_sources_registry_mutate
 from source_management import watchdog_sources_proxy_mutate, watchdog_sources_setup_templates
-from source_management import watchdog_sources_proxy_public_profile
+from source_management import watchdog_sources_proxy_public_profile, watchdog_sources_proxy_operator_only
 from source_management import watchdog_sources_active_window_ms, watchdog_sources_max_file_bytes
 
 DEFAULT_PORT := 7700
@@ -710,7 +710,24 @@ func resolve_audit_actor_key(req, scope) {
 	return rate_limit_key(req)
 }
 
+# Accept same-origin dashboard calls and ordinary non-browser clients.
+func browser_request_allowed(req) {
+	headers := safe_dict_get(req, "headers", {})
+	site := to_lower(trim(get_header(headers, "Sec-Fetch-Site")))
+	if site == "cross-site" || site == "same-site" { return false }
+	host := to_lower(trim(get_header(headers, "Host")))
+	if DEPLOYMENT_PROFILE == "local" && contains(["127.0.0.1", "localhost", "::1", "[::1]"], BIND_HOST) {
+		if !regex_match(host, "^(localhost|127[.]0[.]0[.]1|\\[::1\\])(:[0-9]+)?$") { return false }
+	}
+	origin := to_lower(trim(get_header(headers, "Origin")))
+	if origin == "" { return true }
+	return host != "" && (origin == "http://" + host || origin == "https://" + host)
+}
+
 func require_api_auth(req) {
+	if !browser_request_allowed(req) {
+		return {"allowed": false, "status": 403, "error": "Cross-origin Watchdog request denied"}
+	}
 	rate_decision := check_rate_limit(req)
 	if !rate_decision["allowed"] {
 		return rate_decision
@@ -769,27 +786,14 @@ func require_api_auth(req) {
 }
 
 func path_in_allowlist(path_value) {
-	path_text := to_lower(trim(to_string(path_value)))
-	if path_text == "" {
-		return false
+	for entry in PROXY_AUTHZ_ALLOWLIST {
+		if path_value == trim(entry) { return true }
 	}
-
-	i := 0
-	while i < len(PROXY_AUTHZ_ALLOWLIST) {
-		entry := trim(to_string(PROXY_AUTHZ_ALLOWLIST[i]))
-		if entry != "" {
-			if path_text == to_lower(entry) {
-				return true
-			}
-		}
-		i := i + 1
-	}
-
 	return false
 }
 
 func require_proxy_auth(req, path_value) {
-	if path_in_allowlist(path_value) {
+	if safe_dict_get(req, "method", "") == "GET" && path_in_allowlist(path_value) {
 		return {
 			"allowed": true,
 			"status": 200,
@@ -853,6 +857,11 @@ func require_proxy_auth(req, path_value) {
 }
 
 func rate_limit_key(req) {
+	if DEPLOYMENT_PROFILE == "production" {
+		peer_ip := safe_dict_get(req, "peer_ip", "")
+		if peer_ip != "" { return "peer:" + peer_ip }
+		return "peer:unknown"
+	}
 	headers := safe_dict_get(req, "headers", {})
 	session_id := trim(get_header(headers, "X-Observe-Session-Id"))
 	if session_id != "" {
@@ -1271,6 +1280,13 @@ func parse_proxy_config(text) {
 	return data
 }
 
+func public_upstream_url(cfg) {
+	url := string_dict_get(cfg, "upstream_base_url", "")
+	# Never echo URL components that can carry upstream credentials.
+	if regex_match(url, "[@?#\\s]") { return "" }
+	return url
+}
+
 func effective_proxy_config(config_path) {
 	return effective_proxy_config_from_file(read_proxy_config_file(config_path))
 }
@@ -1414,6 +1430,7 @@ BIND_HOST := env_or("WDG_HOST", "127.0.0.1")
 DB_PATH := env_or_many(["WDG_DB_PATH"], DEFAULT_DB_PATH)
 PROXY_CONFIG_PATH := env_or_many(["WDG_PROXY_CONFIG_PATH"], DEFAULT_PROXY_CONFIG_PATH)
 SOURCES_CONFIG_PATH := env_or_many(["WDG_SOURCES_CONFIG_PATH"], DEFAULT_SOURCES_CONFIG_PATH)
+PROXY_PROFILE_EDITS := parse_bool_value(env_or("WDG_ALLOW_PROXY_PROFILE_EDITS", "false"), false)
 PROXY_CONFIG_VISIBILITY := to_lower(env_or_many(["WDG_PROXY_CONFIG_VISIBILITY"], DEFAULT_PROXY_CONFIG_VISIBILITY))
 API_AUTH_MODE := normalize_api_auth_mode(env_or_many(["WDG_API_AUTH_MODE"], DEFAULT_API_AUTH_MODE))
 API_AUTH_TOKEN := trim(env_or_many(["WDG_API_AUTH_TOKEN"], ""))
@@ -1426,7 +1443,7 @@ ALLOW_INSECURE_STARTUP := parse_bool_value(env_or_many(["WDG_ALLOW_INSECURE_STAR
 DASHBOARD_DITHER_CHARTS_JS_PATH := env_or_many(["WDG_DITHER_CHARTS_JS_PATH"], DEFAULT_DITHER_CHARTS_JS_PATH)
 DASHBOARD_DITHER_CHARTS_CSS_PATH := env_or_many(["WDG_DITHER_CHARTS_CSS_PATH"], DEFAULT_DITHER_CHARTS_CSS_PATH)
 DASHBOARD_DEPARTURE_MONO_PATH := env_or_many(["WDG_DEPARTURE_MONO_PATH"], DEFAULT_DEPARTURE_MONO_PATH)
-PROXY_AUTHZ_ALLOWLIST := parse_csv_terms(env_or_many(["WDG_PROXY_AUTHZ_ALLOWLIST"], DEFAULT_PROXY_AUTHZ_ALLOWLIST))
+PROXY_AUTHZ_ALLOWLIST := split(env_or_many(["WDG_PROXY_AUTHZ_ALLOWLIST"], DEFAULT_PROXY_AUTHZ_ALLOWLIST), ",")
 PROXY_TIMEOUT_SECS := parse_int_env_many(["WDG_PROXY_TIMEOUT_SECS"], DEFAULT_PROXY_TIMEOUT_SECS)
 MAX_PROXY_BODY_BYTES := parse_int_env_many(["WDG_MAX_PROXY_BODY_BYTES"], DEFAULT_MAX_PROXY_BODY_BYTES)
 MAX_PARSE_BODY_BYTES := parse_int_env_many(["WDG_MAX_PARSE_BODY_BYTES"], DEFAULT_MAX_PARSE_BODY_BYTES)
@@ -1528,6 +1545,9 @@ if DEPLOYMENT_PROFILE == "production" {
 	}
 	if PROXY_AUTHZ_MODE != "token" {
 		startup_policy_errors := push(startup_policy_errors, "WDG_PROXY_AUTHZ_MODE must be token in production")
+	}
+	if PROXY_AUTHZ_TOKEN != "" && PROXY_AUTHZ_TOKEN == API_AUTH_TOKEN {
+		startup_policy_errors := push(startup_policy_errors, "Production API and proxy tokens must be distinct")
 	}
 	if PROXY_AUTHZ_TOKEN == "" {
 		startup_policy_errors := push(startup_policy_errors, "WDG_PROXY_AUTHZ_TOKEN must be set in production")
@@ -2551,7 +2571,7 @@ func validate_backup_dir(raw_value) {
 }
 
 func read_backup_settings() {
-	rows := db_query(db, "SELECT enabled, interval_minutes, backup_dir, retention_count, encryption_enabled, updated_at_ms FROM backup_settings WHERE id = 1 LIMIT 1", [])
+	rows := db_query(db, "SELECT enabled, interval_minutes, retention_count, encryption_enabled, updated_at_ms FROM backup_settings WHERE id = 1 LIMIT 1", [])
 	if len(rows) == 0 {
 		return {
 			"enabled": BACKUP_DEFAULT_ENABLED,
@@ -2566,7 +2586,7 @@ func read_backup_settings() {
 	return {
 		"enabled": to_int_or_zero(row["enabled"]) == 1,
 		"interval_minutes": to_int_or_zero(row["interval_minutes"]),
-		"backup_dir": to_string(row["backup_dir"]),
+		"backup_dir": BACKUP_DEFAULT_DIR,
 		"retention_count": to_int_or_zero(row["retention_count"]),
 		"encryption_enabled": to_int_or_zero(row["encryption_enabled"]) == 1,
 		"updated_at_ms": to_int_or_zero(row["updated_at_ms"])
@@ -2613,13 +2633,7 @@ func backup_file_name(path_value) {
 
 func backup_generated_file_name(name) {
 	text := trim(to_string(name))
-	if !starts_with(text, "watchdog-backup-") {
-		return false
-	}
-	if ends_with(text, ".sha256") {
-		return false
-	}
-	return ends_with(text, ".db") || ends_with(text, ".db.enc")
+	return regex_match(text, "^watchdog-backup-[0-9]{8}T[0-9]{9}Z-[a-f0-9]{6}\\.db(\\.enc)?$")
 }
 
 func backup_started_label_from_name(name) {
@@ -2673,7 +2687,7 @@ func backup_runs_with_presence(limit_value) {
 
 func backup_folder_active_runs(backup_dir, runs) {
 	dir_path := normalize_backup_dir_path(backup_dir)
-	if dir_path == "" || !file_exists(dir_path) || !path_is_dir(dir_path) {
+	if dir_path == "" || !path_is_dir(dir_path) || path_is_symlink(dir_path) {
 		return []
 	}
 	names := sort(list_dir(dir_path))
@@ -2682,7 +2696,7 @@ func backup_folder_active_runs(backup_dir, runs) {
 	while i >= 0 {
 		name := to_string(names[i])
 		full_path := backup_join_path(dir_path, name)
-		if backup_generated_file_name(name) && file_exists(full_path) && !path_is_dir(full_path) {
+		if backup_generated_file_name(name) && path_is_file(full_path) && !path_is_symlink(full_path) {
 			matched_run := null
 			for run in runs {
 				run_path := to_string(safe_dict_get(run, "backup_path", ""))
@@ -2798,7 +2812,7 @@ func perform_backup_run(trigger_type) {
 	}
 
 	args := [NODE_BIN, BACKUP_SCRIPT_PATH, "--db", DB_PATH, "--out-dir", settings["backup_dir"], "--retention-count", to_string(settings["retention_count"])]
-	result_path := ".watchdog-backup-result-" + to_string(current_timestamp()) + "-" + to_string(random_int(100000, 999999)) + ".json"
+	result_path := ".watchdog-backup-result-" + uuid_v4() + ".json"
 	args := push(args, "--result-file")
 	args := push(args, result_path)
 	if settings["encryption_enabled"] {
@@ -2880,11 +2894,12 @@ func maybe_run_scheduled_backup() {
 # ---------------------------------------------------------------------------
 
 func apply_default_security_headers(response) {
-	response := set_header(response, "X-Content-Type-Options", "nosniff")
-	response := set_header(response, "X-Frame-Options", "DENY")
-	response := set_header(response, "Referrer-Policy", "no-referrer")
-	response := set_header(response, "Cache-Control", "no-store")
-	return response
+	return set_headers(response, {
+		"x-content-type-options": "nosniff",
+		"x-frame-options": "DENY",
+		"referrer-policy": "no-referrer",
+		"cache-control": "no-store"
+	})
 }
 
 func api_ok(data) {
@@ -2905,6 +2920,11 @@ func api_error_code(status_code, error_code, detail) {
 	return response
 }
 
+func apply_proxy_security_headers(response) {
+	response := apply_default_security_headers(response)
+	return set_headers(response, {"content-security-policy": "sandbox; default-src 'none'; base-uri 'none'", "cross-origin-resource-policy": "same-origin"})
+}
+
 func forward_response(status_code, body_text, content_type, upstream_headers) {
 	response := http_response(status_code, body_text)
 	if content_type != "" {
@@ -2919,7 +2939,7 @@ func forward_response(status_code, body_text, content_type, upstream_headers) {
 		response := set_header(response, "X-Request-Id", request_id)
 	}
 	response := set_header(response, "X-Watchdog-Proxy", "kujo-watchdog")
-	return apply_default_security_headers(response)
+	return apply_proxy_security_headers(response)
 }
 
 func export_rows_as_jsonl(request_rows, tool_rows, step_rows, trace_rows, span_rows, event_rows) {
@@ -3249,7 +3269,7 @@ func joined_proxy_action(params) {
 }
 
 func proxy_route_dispatch(req) {
-	maybe_run_scheduled_backup()
+	if !browser_request_allowed(req) { return api_error(403, "Cross-origin Watchdog request denied") }
 	rate_limit_response := enforce_rate_limit(req)
 	if type(rate_limit_response) != "null" {
 		return rate_limit_response
@@ -3268,6 +3288,7 @@ func proxy_route_dispatch(req) {
 		return api_error(proxy_auth["status"], proxy_auth["error"])
 	}
 
+	maybe_run_scheduled_backup()
 	return proxy_forward(req, resource, action)
 }
 
@@ -3491,7 +3512,7 @@ func proxy_forward_with_config(req, resource, action, cfg, upstream_profile) {
 		auth_header := get_header(headers_in, "Authorization")
 		# Gateway bearer credentials must never cross the provider boundary.
 		gateway_token := bearer_token_from_auth_header(auth_header)
-		is_gateway_token := PROXY_AUTHZ_MODE == "token" && PROXY_AUTHZ_TOKEN != "" && gateway_token == PROXY_AUTHZ_TOKEN
+		is_gateway_token := gateway_token != "" && (gateway_token == PROXY_AUTHZ_TOKEN || gateway_token == API_AUTH_TOKEN)
 		if auth_header != "" && is_gateway_token == false {
 			headers_out["Authorization"] := auth_header
 		}
@@ -3516,6 +3537,10 @@ func proxy_forward_with_config(req, resource, action, cfg, upstream_profile) {
 		"method": method,
 		"timeout": PROXY_TIMEOUT_SECS * 1.0,
 		"redirects": "none"
+	}
+	if safe_dict_get(cfg, "watchdog_api_managed", false) && starts_with(to_lower(string_dict_get(cfg, "upstream_base_url", "")), "https://") {
+		request_options["destination_policy"] := "deny_private"
+		request_options["pin_dns"] := true
 	}
 	request_options["_headers"] := headers_out
 	if len(request_body) > 0 {
@@ -3643,7 +3668,13 @@ func proxy_forward_with_config(req, resource, action, cfg, upstream_profile) {
 		match stream_result {
 			case Ok(stream_response): {
 				stream_response := set_header(stream_response, "X-Watchdog-Proxy", "kujo-watchdog")
-				return apply_default_security_headers(stream_response)
+				# Kujo streaming responses carry lower-case upstream headers. Replace
+				# browser state and navigation directives before sending the stream.
+				stream_response = set_headers(stream_response, {
+					"set-cookie": "", "clear-site-data": "", "refresh": "", "location": "",
+					"alt-svc": "", "link": "", "access-control-allow-origin": ""
+				})
+				return apply_proxy_security_headers(stream_response)
 			}
 			case Err(stream_err): {
 				latency_ms := current_timestamp() - started_ms
@@ -3899,7 +3930,7 @@ func source_inventory(req) {
 		first_seen := observation["first_seen_at"]
 		id := source_id("proxy", profile_name)
 		enabled := safe_dict_get(profile_cfg, "enabled", true) != false
-		read_only := profile_name == "default"
+		read_only := profile_name == "default" || !PROXY_PROFILE_EDITS || watchdog_sources_proxy_operator_only(profile_cfg)
 		profile_row := source_public_row(id, safe_dict_get(profile_cfg, "display_name", profile_name), "proxy", "openai-compatible /proxy/v1", true, observed_count > 0, read_only, enabled, first_seen, last_seen, 0, observed_count, [], ["watchdog-proxy"], profile_name, last_seen)
 		profile_row["proxy_profile"] = watchdog_sources_proxy_public_profile(profile_cfg)
 		rows_by_id[id] = profile_row
@@ -3928,7 +3959,7 @@ func source_inventory(req) {
 			row["name"] = registration["name"]
 			row["description"] = registration["description"]
 			row["configured"] = true
-			row["read_only"] = false
+			row["read_only"] = safe_dict_get(row, "read_only", false) && row["kind"] == "proxy"
 			row["archived"] = registration["archived"]
 			row["enabled"] = registration["enabled"]
 			row["setup_template_id"] = registration["setup_template_id"]
@@ -3936,7 +3967,7 @@ func source_inventory(req) {
 			status_info := source_status(true, registration["enabled"], row["observed"], row["last_seen_at"])
 			row["status"] = status_info["status"]
 			row["status_evidence"] = status_info["evidence"]
-			row["capabilities"] = source_capabilities(true, false, row["kind"])
+			row["capabilities"] = source_capabilities(true, row["read_only"], row["kind"])
 			rows_by_id[match_id] = row
 		} else {
 			kind := registration["kind"]
@@ -3956,7 +3987,9 @@ func source_inventory(req) {
 	summary := {"total": len(items), "active": 0, "pending": 0, "stale": 0, "disabled": 0, "error": 0}
 	for item in items { status := item["status"]; if has_key(summary, status) { summary[status] = summary[status] + 1 } }
 	if registry_error != "" { summary["error"] = summary["error"] + 1 }
-	result := {"contract_version": watchdog_sources_contract_version, "registry_version": watchdog_sources_registry_version, "revision": revision, "proxy_revision": proxy_revision, "active_window_ms": watchdog_sources_active_window_ms, "count_window_records": 50000, "summary": summary, "sources": items, "registry_error": registry_error, "capabilities": ["read_inventory", "register_metadata", "manage_proxy_profiles", "verify_local_observation"], "configuration_reload": "proxy profile changes apply to new requests without restart"}
+	capabilities := ["read_inventory", "register_metadata", "verify_local_observation"]
+	if PROXY_PROFILE_EDITS { capabilities = push(capabilities, "manage_proxy_profiles") }
+	result := {"contract_version": watchdog_sources_contract_version, "registry_version": watchdog_sources_registry_version, "revision": revision, "proxy_revision": proxy_revision, "active_window_ms": watchdog_sources_active_window_ms, "count_window_records": 50000, "summary": summary, "sources": items, "registry_error": registry_error, "capabilities": capabilities, "configuration_reload": "proxy profile changes apply to new requests without restart"}
 	if tenant_id == "" && project_id == "" {
 		expires_at_ms := 9999999999999
 		now_ms := current_timestamp()
@@ -4000,6 +4033,7 @@ func source_registration_response(req, action, source_id_value) {
 }
 
 func source_proxy_response(req, action, profile_name) {
+	if !PROXY_PROFILE_EDITS { return api_error(403, "Proxy profile edits are disabled by the operator") }
 	parsed := source_request_body(req)
 	if parsed["ok"] == false { return api_error(400, parsed["error"]) }
 	body := parsed["data"]
@@ -4093,13 +4127,13 @@ server := server.route("GET", "/api/proxy-config", func(req) {
 		profile_override_key := resolve_override_api_key(profile_cfg)
 		profile_summaries := push(profile_summaries, {
 			"name": profile_name,
-			"upstream_base_url": profile_cfg["upstream_base_url"],
+			"upstream_base_url": public_upstream_url(profile_cfg),
 			"auth_mode": profile_cfg["auth_mode"],
 			"has_override_api_key": len(trim(profile_override_key)) > 0
 		})
 	}
 	payload := {
-		"upstream_base_url": cfg["upstream_base_url"],
+		"upstream_base_url": public_upstream_url(cfg),
 		"auth_mode": cfg["auth_mode"],
 		"has_override_api_key": len(trim(override_key)) > 0,
 		"upstream_profiles": profile_summaries,
@@ -5472,6 +5506,9 @@ server := server.route("PUT", "/api/admin/backups/settings", func(req) {
 	if !backup_dir_check["ok"] {
 		return api_error(400, backup_dir_check["error"])
 	}
+	if normalize_backup_dir_path(backup_dir_check["path"]) != normalize_backup_dir_path(BACKUP_DEFAULT_DIR) {
+		return api_error(400, "Configure the backup directory with WDG_BACKUP_DIR at startup")
+	}
 	if interval_minutes < MIN_BACKUP_INTERVAL_MINUTES || interval_minutes > MAX_BACKUP_INTERVAL_MINUTES {
 		return api_error(400, "Backup interval must be between " + to_string(MIN_BACKUP_INTERVAL_MINUTES) + " and " + to_string(MAX_BACKUP_INTERVAL_MINUTES) + " minutes")
 	}
@@ -5514,35 +5551,37 @@ server := server.route("POST", "/api/admin/backups/delete", func(req) {
 	checksum_path := ""
 	status := "success"
 	if run_id > 0 {
-		rows := db_query(db, "SELECT id, backup_path, checksum_path, status FROM backup_runs WHERE id = ? LIMIT 1", [run_id])
+		rows := db_query(db, "SELECT id, backup_path, status FROM backup_runs WHERE id = ? LIMIT 1", [run_id])
 		if len(rows) == 0 {
 			return api_error(404, "Backup run was not found")
 		}
 		row := rows[0]
 		backup_path = to_string(safe_dict_get(row, "backup_path", ""))
-		checksum_path = to_string(safe_dict_get(row, "checksum_path", ""))
 		status = to_string(safe_dict_get(row, "status", ""))
 		if status != "success" || backup_path == "" {
 			return api_error(400, "Only completed backup files can be deleted")
 		}
 	} else {
 		backup_path = trim(to_string(safe_dict_get(body, "backup_path", "")))
-		if backup_path == "" {
-			return api_error(400, "Backup run id or backup path is required")
-		}
-		backup_name := backup_file_name(backup_path)
-		expected_dir := normalize_backup_dir_path(settings["backup_dir"])
-		if !backup_generated_file_name(backup_name) {
-			return api_error(400, "Only generated backup files can be deleted")
-		}
-		if !(backup_path == backup_join_path(expected_dir, backup_name)) {
-			return api_error(400, "Backup path must belong to the configured backup folder")
-		}
-		checksum_path = backup_path + ".sha256"
+		if backup_path == "" { return api_error(400, "Backup run id or backup path is required") }
 	}
-	if !file_exists(backup_path) || path_is_dir(backup_path) {
+	backup_name := backup_file_name(backup_path)
+	if !backup_generated_file_name(backup_name) {
+		return api_error(400, "Only generated backup files can be deleted")
+	}
+	dir := normalize_backup_dir_path(settings["backup_dir"])
+	if !path_is_dir(dir) || path_is_symlink(dir) { return api_error(404, "Backup folder is unavailable") }
+	expected_path := backup_join_path(dir, backup_name)
+	if !path_is_file(expected_path) || path_is_symlink(expected_path) {
 		return api_error(404, "Backup file is no longer present on disk")
 	}
+	# Journal paths can be absolute while the configured folder is relative.
+	expected_absolute := path_absolute(expected_path)
+	if backup_path != expected_path && backup_path != expected_absolute {
+		return api_error(400, "Backup path must belong to the configured backup folder")
+	}
+	backup_path = expected_path
+	checksum_path = backup_path + ".sha256"
 	try {
 		delete_file(backup_path)
 	} except err {

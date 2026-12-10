@@ -61,6 +61,14 @@ function runTest() {
 		assert.strictEqual(result.status, 0, result.stderr || result.stdout);
 		assert.strictEqual(result.stdout, '');
 		assert.strictEqual(JSON.parse(fs.readFileSync(resultFile, 'utf8')).ok, true);
+		const priorReceipt = fs.readFileSync(resultFile, 'utf8');
+		const duplicate = run(['--db', db, '--out-dir', backups, '--retention-count', '2', '--result-file', resultFile]);
+		assert.strictEqual(duplicate.status, 1, 'existing receipt must be reserved before backup runs');
+		assert.strictEqual(fs.readFileSync(resultFile, 'utf8'), priorReceipt);
+		const databaseAlias = path.join(temp, 'database-directory-alias');
+		fs.symlinkSync(path.dirname(db), databaseAlias, 'dir');
+		const aliased = run(['--db', db, '--out-dir', databaseAlias]);
+		assert.strictEqual(aliased.status, 1, 'backup destination must be separate after resolving aliases');
 		const retained = fs.readdirSync(backups).filter(name => /^watchdog-backup-.*\.db(?:\.enc)?$/.test(name));
 		assert.strictEqual(retained.length, 2);
 

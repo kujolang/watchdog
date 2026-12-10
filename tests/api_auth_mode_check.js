@@ -126,6 +126,19 @@ async function run() {
 		assert.strictEqual(offStats.status, 200, 'auth off should allow /api/stats');
 		const offParsed = parseJSON(offStats.body, 'auth off /api/stats');
 		assert.strictEqual(offParsed.ok, true);
+		const sameOrigin = await httpRequest(7711, 'GET', '/api/stats', {
+			Origin: 'http://127.0.0.1:7711', 'Sec-Fetch-Site': 'same-origin',
+		});
+		assert.strictEqual(sameOrigin.status, 200, 'same-origin dashboard requests should work');
+		assert.strictEqual((await httpRequest(7711, 'GET', '/api/stats', {Host: 'external.example'})).status, 403);
+		assert.strictEqual((await httpRequest(7711, 'GET', '/api/stats', {Origin: 'https://external.example'})).status, 403);
+		assert.strictEqual((await httpRequest(7711, 'POST', '/proxy/v1/chat/completions', {
+			'Sec-Fetch-Site': 'cross-site',
+		})).status, 403);
+		assert.strictEqual((await httpRequest(7711, 'POST', '/api/sources/proxy/update', {
+			'Content-Type': 'application/json',
+		}, JSON.stringify({profile_name: 'fixture', profile: {upstream_base_url: 'https://api.example.test/v1'}}))).status, 403,
+		'proxy configuration edits should require startup opt-in');
 		await stopServer(handle.child);
 		handle = null;
 

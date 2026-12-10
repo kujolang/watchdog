@@ -93,6 +93,9 @@ async function run() {
 		assert.strictEqual(saved.json.data.settings.interval_minutes, 720);
 		assert.strictEqual(saved.json.data.settings.encryption_enabled, true);
 
+		const outside = await request(port, 'PUT', '/api/admin/backups/settings', token, {backup_dir: path.join(temp, 'other')});
+		assert.strictEqual(outside.status, 400, 'API cannot change the operator-selected backup directory');
+
 		const manual = await request(port, 'POST', '/api/admin/backups/run', token, null);
 		assert.strictEqual(manual.status, 200, JSON.stringify(manual.json));
 		assert.strictEqual(manual.json.data.run.encrypted, true);

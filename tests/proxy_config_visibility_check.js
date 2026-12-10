@@ -42,6 +42,7 @@ async function startServer(port, visibility, dbPath) {
 		WDG_DB_PATH: dbPath,
 		WDG_API_AUTH_MODE: 'off',
 		WDG_API_AUTH_TOKEN: '',
+		WDG_UPSTREAM_BASE_URL: 'https://api.example.test/v1?key=fixture-canary',
 	};
 	if (visibility) {
 		env.WDG_PROXY_CONFIG_VISIBILITY = visibility;
@@ -104,12 +105,15 @@ async function run() {
 		safeServer = await startServer(safePort, 'safe', safeDbPath);
 		const safeResp = await httpGetJson(`http://127.0.0.1:${safePort}/api/proxy-config`);
 		assert.strictEqual(safeResp.ok, true);
+		assert.strictEqual(safeResp.data.upstream_base_url, '');
+		assert.doesNotMatch(JSON.stringify(safeResp.data.upstream_profiles), /fixture-canary/);
 		assert.ok(!Object.prototype.hasOwnProperty.call(safeResp.data, 'config_path'));
 		assert.ok(!Object.prototype.hasOwnProperty.call(safeResp.data, 'upstream_api_key_env'));
 
 		verboseServer = await startServer(verbosePort, 'verbose', verboseDbPath);
 		const verboseResp = await httpGetJson(`http://127.0.0.1:${verbosePort}/api/proxy-config`);
 		assert.strictEqual(verboseResp.ok, true);
+		assert.strictEqual(verboseResp.data.upstream_base_url, '');
 		assert.ok(Object.prototype.hasOwnProperty.call(verboseResp.data, 'config_path'));
 		assert.ok(Object.prototype.hasOwnProperty.call(verboseResp.data, 'upstream_api_key_env'));
 

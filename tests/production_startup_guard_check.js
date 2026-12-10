@@ -181,6 +181,9 @@ async function run() {
 			WDG_API_AUTH_TOKEN: 'startup-api-token',
 			WDG_PROXY_AUTHZ_MODE: 'token',
 			WDG_PROXY_AUTHZ_TOKEN: 'startup-proxy-token',
+			WDG_RATE_LIMIT_MODE: 'basic',
+			WDG_RATE_LIMIT_MAX_REQUESTS: '3',
+			WDG_RATE_LIMIT_WINDOW_SECS: '60',
 		});
 
 		assert.match(secureHandle.outputRef(), /Server listening on http:\/\/127\.0\.0\.1:7722/);
@@ -193,6 +196,14 @@ async function run() {
 		assert.strictEqual(secureWithToken.status, 200, 'token-authenticated API request should succeed');
 		const secureJson = parseJSON(secureWithToken.body, 'secure /api/stats');
 		assert.strictEqual(secureJson.ok, true);
+		for (const [index, status] of [200, 429].entries()) {
+			const result = await httpRequest(7722, 'GET', '/api/stats', {
+				'X-Watchdog-Token': 'startup-api-token',
+				'X-Observe-Session-Id': 'production-limit-' + index,
+				'X-Forwarded-For': '192.0.2.' + (index + 1),
+			});
+			assert.strictEqual(result.status, status, 'production quota must use the connection peer');
+		}
 
 		overrideHandle = await startServer(7723, path.join(TMP_DIR, 'startup-guard-override.db'), {
 			WDG_DEPLOYMENT_PROFILE: 'production',

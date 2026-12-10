@@ -141,7 +141,8 @@ Environment variables:
 | `WDG_PROXY_AUTHZ_TOKEN` | empty | Shared token required when `WDG_PROXY_AUTHZ_MODE=token` |
 | `WDG_DEPLOYMENT_PROFILE` | `local` | `local` or `production` startup policy profile |
 | `WDG_ALLOW_INSECURE_STARTUP` | `false` | `true` allows break-glass startup when production policy checks fail |
-| `WDG_PROXY_AUTHZ_ALLOWLIST` | `/healthz,/readyz` | Comma-separated exact-path bypass list for proxy auth checks |
+| `WDG_PROXY_AUTHZ_ALLOWLIST` | `/healthz,/readyz` | Comma-separated exact paths exempt from proxy auth for GET requests |
+| `WDG_ALLOW_PROXY_PROFILE_EDITS` | `false` | Allow the Watchdog API to edit passthrough proxy profiles |
 | `WDG_DITHER_CHARTS_JS_PATH` | `vendor/dither-charts.js` | Built Dither Kit dashboard chart bundle |
 | `WDG_DITHER_CHARTS_CSS_PATH` | `vendor/dither-charts.css` | Built Dither Kit dashboard chart styles |
 | `WDG_DEPARTURE_MONO_PATH` | `vendor/fonts/DepartureMono-Regular.woff2` | Local Departure Mono font used for dashboard titles and numeric displays |
@@ -166,7 +167,7 @@ Environment variables:
 | `WDG_CONTEXT_CRITICAL_RATIO` | `0.95` | Global canonical context critical threshold (clamped to warning or higher) |
 | `WDG_BACKUP_ENABLED` | `true` | Seed automatic backup scheduling on first startup |
 | `WDG_BACKUP_INTERVAL_MINUTES` | `1440` | Initial backup frequency; later changes persist from the dashboard |
-| `WDG_BACKUP_DIR` | `data/backups` | Initial separate backup folder; absolute Dropbox/Google Drive paths are supported |
+| `WDG_BACKUP_DIR` | `data/backups` | Operator-selected backup folder per server start. Absolute Dropbox or Google Drive paths are supported. |
 | `WDG_BACKUP_RETENTION_COUNT` | `30` | Initial number of generated backups to retain |
 | `WDG_BACKUP_ENCRYPTION_ENABLED` | `false` | Seed AES-256 encrypted backups on first startup |
 | `WDG_BACKUP_ENCRYPTION_KEY_FILE` | empty | Mode-600 passphrase file used by OpenSSL; never returned by the API |
@@ -298,7 +299,7 @@ curl -s http://127.0.0.1:7700/api/stats -H 'X-Watchdog-Token: replace-with-long-
 
 - Requires `WDG_PROXY_AUTHZ_TOKEN` for non-allowlisted proxy requests.
 - Accepts either `X-Watchdog-Proxy-Token: <token>` or `Authorization: Bearer <token>`.
-- Uses exact-path allowlist entries from `WDG_PROXY_AUTHZ_ALLOWLIST` (default keeps `/healthz` and `/readyz` open).
+- Only GET requests can use the exact-path proxy allowlist. Health and readiness probes are public independently.
 
 Example:
 
@@ -322,7 +323,7 @@ kujo run dashboard_server.kujo
     - `WDG_API_AUTH_MODE=token`
     - `WDG_API_AUTH_TOKEN` is non-empty
     - `WDG_PROXY_AUTHZ_MODE=token`
-    - `WDG_PROXY_AUTHZ_TOKEN` is non-empty
+    - `WDG_PROXY_AUTHZ_TOKEN` is non-empty and differs from the API token
 - `WDG_ALLOW_INSECURE_STARTUP=true` acts as break-glass override for controlled emergency scenarios and prints policy warnings at startup.
 
 ## Response security headers
@@ -334,7 +335,12 @@ Watchdog responses include:
 - `Referrer-Policy: no-referrer`
 - `Cache-Control: no-store`
 
-These headers are applied to dashboard, API, and proxy responses.
+These headers are applied to dashboard, API, and proxy responses. Proxied
+responses also have a sandbox policy and a same-origin resource policy. API and
+proxy routes reject cross-origin browser requests. The local profile with a
+loopback bind accepts loopback Host values on these routes. For proxying Watchdog
+through a different hostname, use the production profile and preserve the
+browser-facing Host header.
 
 ## Dashboard asset policy
 
@@ -372,19 +378,24 @@ The guarded trace receiver is `POST /telemetry/v2/otlp/v1/traces`. It accepts OT
 ## Rate limiting
 
 - `WDG_RATE_LIMIT_MODE=basic` enables lightweight SQLite-backed throttling for both Watchdog API routes and proxy routes. Listeners sharing a database atomically count requests against the same persisted buckets.
-- Buckets are keyed by `X-Observe-Session-Id` when present, otherwise by forwarded IP/host fallbacks. These values are caller-provided. Apply an independent edge limit for untrusted traffic.
+- Production buckets use the TCP peer IP. Behind a reverse proxy, requests from
+  that proxy share a bucket. Apply per-client limits at the edge.
+- Local buckets use the caller-provided session ID or forwarded IP/host for
+  cooperative accounting.
 - Use `WDG_RATE_LIMIT_MAX_REQUESTS` and `WDG_RATE_LIMIT_WINDOW_SECS` to tune burst tolerance for your environment.
 - Use `WDG_RATE_LIMIT_MAX_BUCKETS` and `WDG_RATE_LIMIT_BUCKET_TTL_SECS` to bound limiter memory and evict stale buckets in long-running deployments.
 
 ## Automated database backups
 
 Watchdog enables verified SQLite backups by default every 24 hours. Open the
-**Backups** dashboard tab to change the frequency, destination folder,
-retention count, encryption setting, or to create a backup immediately.
+**Backups** dashboard tab to change the frequency, retention count, and
+encryption setting, or to create a backup immediately. Set `WDG_BACKUP_DIR`
+at startup to select a destination. If an earlier version stored a custom path
+from the dashboard, copy that path into the launch environment before upgrading.
 
 - Backups use SQLite's online `VACUUM INTO` path, so Watchdog does not need to stop.
 - Each backup is checked with `PRAGMA quick_check` and published after its `.sha256` sidecar is ready. Use a separate destination folder for each database.
-- A Dropbox or Google Drive folder can be selected by entering its local synced path.
+- A Dropbox or Google Drive folder can be selected by setting its local synced path in `WDG_BACKUP_DIR`.
 - Scheduling is activity-aware: startup, dashboard refreshes, proxy traffic, and direct telemetry trigger a due check. If Watchdog is idle, the next activity creates the overdue backup before continuing.
 - Generated files use `watchdog-backup-<UTC timestamp>-<suffix>.db` or `.db.enc`; retention only removes files matching that pattern.
 - The main backup list now shows only files still present in the configured folder. Deleted or missing files stay available under the archived history view, and active backups can be deleted directly from the dashboard.
@@ -540,7 +551,7 @@ API responses include `X-Watchdog-API-Version: v1` so consumers can pin behavior
 | `GET` | `/api/charts/provider-breakdown` | Per-provider/model breakdown |
 | `GET` | `/api/admin/diagnostics` | Protected runtime/migration/DB diagnostics summary |
 | `GET` | `/api/admin/backups` | Backup settings, schedule status, and recent run history |
-| `PUT` | `/api/admin/backups/settings` | Persist backup frequency, folder, retention, enablement, and encryption mode |
+| `PUT` | `/api/admin/backups/settings` | Persist backup frequency, retention, enablement, and encryption mode |
 | `POST` | `/api/admin/backups/run` | Create and verify a backup immediately |
 | `POST` | `/api/admin/backups/delete` | Delete a backup file (and checksum sidecar) while keeping its archived record |
 | `POST` | `/api/admin/prune` | Prune old telemetry rows (supports dry-run) |

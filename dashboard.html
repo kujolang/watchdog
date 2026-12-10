@@ -1196,8 +1196,6 @@
       <label class="source-check source-field wide" for="sourceEnabled"><input id="sourceEnabled" name="enabled" type="checkbox" checked> Connection enabled</label>
       <div id="sourceProxyFields" class="source-form-grid source-field wide">
         <div class="source-field wide"><label for="sourceUpstreamUrl">Upstream base URL</label><input id="sourceUpstreamUrl" name="upstream_base_url" maxlength="2048" value="https://api.openai.com/v1"></div>
-        <div class="source-field"><label for="sourceAuthMode">Upstream authentication</label><select id="sourceAuthMode" name="auth_mode"><option value="passthrough">Pass through client authorization</option><option value="override">Use server environment reference</option></select></div>
-        <div class="source-field"><label for="sourceCredentialEnv">Credential environment variable name</label><input id="sourceCredentialEnv" name="upstream_api_key_env" maxlength="120" placeholder="OPENAI_API_KEY"></div>
       </div>
     </div>
     <div class="source-notice">Registration does not prove connectivity. Verification only queries accepted local telemetry. Removing metadata or a proxy profile never deletes historical telemetry.</div>
@@ -1506,7 +1504,8 @@
           <h3>Automated database backups</h3>
           <div class="backup-field">
             <label for="backupDir">Backup folder</label>
-            <input class="backup-input" id="backupDir" type="text" placeholder="/path/to/Dropbox/Watchdog Backups">
+            <input class="backup-input" id="backupDir" type="text" readonly aria-describedby="backupDirHelp">
+            <div class="backup-help" id="backupDirHelp">Set WDG_BACKUP_DIR before starting Watchdog to change this folder.</div>
             <div class="backup-help">Use any local folder, including a Dropbox or Google Drive-synced folder.</div>
           </div>
           <div class="backup-field">
@@ -2147,7 +2146,12 @@ function openSourceWizard(index = null) {
   setText('sourceWizardSubmit', source ? 'Save changes' : 'Save connection');
   const kindInput = document.getElementById('sourceKind');
   const identifierInput = document.getElementById('sourceIdentifier');
-  if (kindInput) { kindInput.disabled = Boolean(source); kindInput.value = source?.kind || 'proxy'; }
+  if (kindInput) {
+    const canEditProxy = state.sources?.capabilities?.includes('manage_proxy_profiles') === true;
+    kindInput.querySelector('option[value="proxy"]').disabled = !canEditProxy;
+    kindInput.disabled = Boolean(source);
+    kindInput.value = source?.kind || (canEditProxy ? 'proxy' : 'native_v2');
+  }
   if (identifierInput) identifierInput.disabled = Boolean(source);
   if (source) {
     const proxyProfile = source.proxy_profile || {};
@@ -2156,8 +2160,6 @@ function openSourceWizard(index = null) {
     document.getElementById('sourceDescription').value = source.description || '';
     document.getElementById('sourceEnabled').checked = source.enabled !== false;
     document.getElementById('sourceUpstreamUrl').value = proxyProfile.upstream_base_url || 'https://api.openai.com/v1';
-    document.getElementById('sourceAuthMode').value = proxyProfile.auth_mode || 'passthrough';
-    document.getElementById('sourceCredentialEnv').value = proxyProfile.upstream_api_key_env || '';
   }
   renderSourceWizardFields();
   const dialog = document.getElementById('sourceWizard');
@@ -2174,7 +2176,8 @@ function renderSourceWizardFields() {
   const proxy = kind === 'proxy';
   document.getElementById('sourceProxyFields')?.classList[proxy ? 'remove' : 'add']('hidden');
   setText('sourceIdentifierLabel', proxy ? 'Profile name' : (kind === 'native_v2' || kind === 'otlp' ? 'Exact producer name' : 'Exact source application'));
-  ['sourceUpstreamUrl', 'sourceAuthMode'].forEach(id => { const el = document.getElementById(id); if (el) el.required = proxy; });
+  const upstreamUrl = document.getElementById('sourceUpstreamUrl');
+  if (upstreamUrl) upstreamUrl.required = proxy;
 }
 
 async function submitSourceWizard(event) {
@@ -2188,7 +2191,7 @@ async function submitSourceWizard(event) {
   setText('sourceWizardStatus', 'Saving…');
   let payload, endpoint = '/api/sources', method = 'POST';
   if (kind === 'proxy') {
-    payload = {profile_name:identifier, profile:{upstream_base_url:String(document.getElementById('sourceUpstreamUrl')?.value || '').trim(), auth_mode:document.getElementById('sourceAuthMode')?.value || 'passthrough', upstream_api_key_env:String(document.getElementById('sourceCredentialEnv')?.value || '').trim(), display_name:name, enabled}};
+    payload = {profile_name:identifier, profile:{upstream_base_url:String(document.getElementById('sourceUpstreamUrl')?.value || '').trim(), auth_mode:'passthrough', display_name:name, enabled}};
     if (editing) { endpoint = '/api/sources/proxy/update'; payload.revision = state.sources?.proxy_revision || ''; }
     else payload.type = 'proxy_profile';
   } else {
@@ -2929,7 +2932,6 @@ async function saveBackupSettings() {
       body: JSON.stringify({
         enabled: document.getElementById('backupEnabled').checked,
         interval_minutes: Number(document.getElementById('backupInterval').value),
-        backup_dir: document.getElementById('backupDir').value,
         retention_count: Number(document.getElementById('backupRetention').value),
         encryption_enabled: document.getElementById('backupEncryption').checked,
       }),

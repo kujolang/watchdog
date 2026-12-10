@@ -20,13 +20,8 @@ function parseArgs(argv) {
 	return args;
 }
 
-function emitResult(payload, resultFile) {
-	const text = JSON.stringify(payload) + '\n';
-	if (resultFile) {
-		fs.writeFileSync(path.resolve(resultFile), text, { mode: 0o600 });
-		return;
-	}
-	fs.writeSync(1, text);
+function emitResult(payload, fd = 1) {
+	fs.writeSync(fd, JSON.stringify(payload) + '\n');
 }
 
 function run(program, args, label) {
@@ -105,6 +100,11 @@ function main(args) {
 	if (!fs.existsSync(dbPath) || !fs.statSync(dbPath).isFile()) throw new Error('Watchdog database does not exist');
 	if (outDir === path.dirname(dbPath)) throw new Error('Backup directory must be separate from the database directory');
 	fs.mkdirSync(outDir, { recursive: true, mode: 0o700 });
+	const realOutDir = fs.realpathSync(outDir);
+	if (realOutDir === path.dirname(fs.realpathSync(dbPath)) || realOutDir === fs.realpathSync(path.dirname(dbPath))) {
+		throw new Error('Backup directory must be separate from the database directory');
+	}
+	if (fs.lstatSync(outDir).isSymbolicLink()) throw new Error('Backup directory must not be a symbolic link');
 
 	const stamp = utcStamp();
 	const baseName = 'watchdog-backup-' + stamp + '-' + crypto.randomBytes(3).toString('hex') + '.db';
@@ -166,10 +166,23 @@ function main(args) {
 }
 
 const cliArgs = parseArgs(process.argv.slice(2));
+let resultFd;
 try {
-	emitResult(main(cliArgs), cliArgs.resultFile);
-	process.exit(0);
+	// Claim the result file before any backup or retention work.
+	if (cliArgs.resultFile) resultFd = fs.openSync(path.resolve(cliArgs.resultFile), 'wx', 0o600);
 } catch (err) {
-	emitResult({ ok: false, error: String(err && err.message ? err.message : err || 'Backup failed') }, cliArgs.resultFile);
+	fs.writeSync(2, 'Cannot create backup result file: ' + err.message + '\n');
 	process.exit(1);
 }
+let payload;
+try {
+	payload = main(cliArgs);
+} catch (err) {
+	payload = { ok: false, error: String(err && err.message ? err.message : err || 'Backup failed') };
+}
+try {
+	emitResult(payload, resultFd);
+} finally {
+	if (resultFd !== undefined) fs.closeSync(resultFd);
+}
+process.exitCode = payload.ok ? 0 : 1;

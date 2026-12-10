@@ -293,9 +293,14 @@ func source_registry_mutate(path, action, source_id, input, expected_revision) {
 func source_proxy_endpoint_allowed(endpoint) {
 	text := to_lower(source_exact_text(endpoint, 2048))
 	if text == "" || contains(text, "@") || contains(text, "#") || contains(text, "?") || contains(text, "\\") { return false }
-	if starts_with(text, "https://") { return true }
-	if starts_with(text, "http://127.0.0.1:") || starts_with(text, "http://localhost:") || starts_with(text, "http://[::1]:") { return true }
-	return false
+	if regex_match(text, "^https://([a-z0-9.-]+|\\[[0-9a-f:]+\\])(:[0-9]+)?(/[^\\s]*)?$") { return true }
+	return regex_match(text, "^http://(127[.]0[.]0[.]1|localhost|\\[::1\\]):[0-9]+(/[^\\s]*)?$")
+}
+
+func source_proxy_operator_only(profile) {
+	return to_lower(trim(to_string(source_get(profile, "auth_mode", "")))) == "override" ||
+		trim(to_string(source_get(profile, "upstream_api_key", ""))) != "" ||
+		trim(to_string(source_get(profile, "upstream_api_key_env", ""))) != ""
 }
 
 func source_proxy_public_profile(profile) {
@@ -327,6 +332,9 @@ func source_proxy_mutate(path, action, profile_name, input, expected_revision) {
 	if type(cfg) != "dict" { return {"ok": false, "status": 409, "error": "proxy configuration must be an object"} }
 	profiles := source_get(cfg, "upstream_profiles", {})
 	if type(profiles) != "dict" { return {"ok": false, "status": 409, "error": "upstream_profiles must be an object"} }
+	if source_proxy_operator_only(source_get(profiles, name, {})) {
+		return {"ok": false, "status": 403, "error": "Credential-bearing proxy profiles are managed in the operator configuration"}
+	}
 	if action == "delete_proxy" {
 		if source_get(input, "retain_historical_telemetry", false) != true { return {"ok": false, "status": 400, "error": "deletion requires retain_historical_telemetry acknowledgement"} }
 		if has_key(profiles, name) == false { return {"ok": false, "status": 404, "error": "proxy profile not found"} }
@@ -340,15 +348,16 @@ func source_proxy_mutate(path, action, profile_name, input, expected_revision) {
 		if source_sensitive_value(endpoint) || source_sensitive_value(source_get(input, "display_name", "")) { return {"ok": false, "status": 400, "error": "proxy profile contains a credential-like value"} }
 		if source_proxy_endpoint_allowed(endpoint) == false { return {"ok": false, "status": 400, "error": "proxy upstream URL must be HTTPS or explicit loopback HTTP without credentials, query, or fragment"} }
 		auth_mode := source_exact_text(source_get(input, "auth_mode", "passthrough"), 20)
-		if auth_mode != "passthrough" && auth_mode != "override" { return {"ok": false, "status": 400, "error": "proxy auth_mode must be passthrough or override"} }
-		env_name := source_env_name(source_get(input, "upstream_api_key_env", ""))
-		if auth_mode == "override" && env_name == "" { return {"ok": false, "status": 400, "error": "override mode requires an environment-variable name"} }
+		if auth_mode != "passthrough" || trim(to_string(source_get(input, "upstream_api_key_env", ""))) != "" {
+			return {"ok": false, "status": 400, "error": "API-managed proxy profiles use passthrough authentication; configure credentials in the operator configuration"}
+		}
 		profile := {}
 		if has_key(profiles, name) && type(profiles[name]) == "dict" { profile = profiles[name] }
 		profile["upstream_base_url"] = endpoint
 		profile["auth_mode"] = auth_mode
-		profile["upstream_api_key_env"] = env_name
+		profile["upstream_api_key_env"] = ""
 		profile["enabled"] = source_get(input, "enabled", true) != false
+		profile["watchdog_api_managed"] = true
 		profile["display_name"] = source_exact_text(source_get(input, "display_name", name), 120)
 		profiles[name] = profile
 	}
@@ -383,6 +392,7 @@ export watchdog_sources_load_registry := source_load_registry
 export watchdog_sources_registry_mutate := source_mutate_registry
 export watchdog_sources_proxy_mutate := source_mutate_proxy
 export watchdog_sources_proxy_public_profile := source_proxy_public_profile
+export watchdog_sources_proxy_operator_only := source_proxy_operator_only
 export watchdog_sources_setup_templates := source_setup_templates
 export watchdog_sources_active_window_ms := SOURCE_ACTIVE_WINDOW_MS
 export watchdog_sources_max_file_bytes := SOURCE_MAX_FILE_BYTES
