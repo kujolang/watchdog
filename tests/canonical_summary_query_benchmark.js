@@ -9,8 +9,10 @@ db.exec(`
     logical_request_id TEXT, attempt_number INTEGER, terminal_outcome TEXT,
     started_at TEXT, observed_at TEXT NOT NULL, canonical_json TEXT NOT NULL
   );
-  CREATE INDEX idx_telemetry_v2_summary
-    ON telemetry_records_v2(logical_request_id, attempt_number, observed_at);
+  CREATE INDEX idx_telemetry_v2_observability_order
+    ON telemetry_records_v2(logical_request_id,
+      CASE WHEN attempt_number IS NULL THEN 2147483647 ELSE attempt_number END,
+      COALESCE(started_at, observed_at), id);
 `);
 const insert = db.prepare('INSERT INTO telemetry_records_v2 VALUES (?,?,?,?,?,?,?,?,?)');
 db.exec('BEGIN');
@@ -30,7 +32,8 @@ const sql = `SELECT id, producer_name, record_id, logical_request_id, attempt_nu
  CASE WHEN attempt_number IS NULL THEN 2147483647 ELSE attempt_number END ASC,
  COALESCE(started_at, observed_at) ASC, id ASC LIMIT ?`;
 const plan = db.prepare(`EXPLAIN QUERY PLAN ${sql}`).all(3200);
-assert.ok(plan.some(row => String(row.detail).includes('idx_telemetry_v2_summary')), `summary query did not use summary index: ${JSON.stringify(plan)}`);
+assert.ok(plan.some(row => String(row.detail).includes('idx_telemetry_v2_observability_order')), `summary query did not use summary index: ${JSON.stringify(plan)}`);
+assert.ok(!plan.some(row => String(row.detail).includes('TEMP B-TREE')), `summary query used a temporary sort: ${JSON.stringify(plan)}`);
 const query = db.prepare(sql);
 const samples = [];
 for (let i = 0; i < 60; i += 1) {
