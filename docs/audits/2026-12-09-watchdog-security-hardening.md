@@ -14,8 +14,8 @@ Node.js 26.12.1 on macOS. Dashboard compilation, typechecking, asset comparison,
 and the npm advisory check passed. Baseline `npm test` encountered startup
 deadlines, loopback delivery timeouts, and benchmark failures on this host.
 Disk exhaustion affected an earlier attempt. Local logs are under
-`tmp/security-*`. No before/after latency, resource, or token improvement is
-claimed.
+`tmp/security-*`. Performance, resource, and token effects were outside the
+measurement scope.
 
 ## Findings and changes
 
@@ -84,5 +84,13 @@ recovering them with the original authorization context.
   fixture transport deadlines. Repository deadlines were kept.
 - The full `npm test` run did not establish a clean end-to-end result.
   Baseline and implementation attempts had readiness and timing failures.
-  Connected Sources, production quotas, and streaming need a clean run on a
-  healthy host. Logs are local under `tmp/security-*`.
+  A subsequent host restart restored the targeted runtime checks.
+- After the restart, the suite passed API auth and the backup API with the
+  repository deadlines. Direct runs of
+  `node tests/connected_sources_management_suite.js`,
+  `node tests/production_startup_guard_check.js`,
+  `node tests/proxy_stream_timing_suite.js`, and
+  `node tests/proxy_config_visibility_check.js` passed with Kujo 1.6.0.
+  The first two used the isolated harness with a longer startup deadline.
+- Hosted Linux verification runs in
+  [Watchdog CI](https://github.com/kujolang/watchdog/actions/runs/48459045775).
