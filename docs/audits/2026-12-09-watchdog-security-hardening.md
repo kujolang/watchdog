@@ -84,7 +84,10 @@ recovering them with the original authorization context.
   fixture transport deadlines. Repository deadlines were kept.
 - The full `npm test` run did not establish a clean end-to-end result.
   Baseline and implementation attempts had readiness and timing failures.
-  A subsequent host restart restored the targeted runtime checks.
+  A subsequent run after the host restart logged 38 passes and two failed
+  checks before disk exhaustion stopped the runner. The proxy integration
+  fixture could not write its configuration. The direct config visibility
+  check passed separately.
 - After the restart, the suite passed API auth and the backup API with the
   repository deadlines. Direct runs of
   `node tests/connected_sources_management_suite.js`,
