@@ -142,7 +142,7 @@ Environment variables:
 | `WDG_DEPLOYMENT_PROFILE` | `local` | `local` or `production` startup policy profile |
 | `WDG_ALLOW_INSECURE_STARTUP` | `false` | `true` allows break-glass startup when production policy checks fail |
 | `WDG_PROXY_AUTHZ_ALLOWLIST` | `/healthz,/readyz` | Comma-separated exact paths exempt from proxy auth for GET requests |
-| `WDG_ALLOW_PROXY_PROFILE_EDITS` | `false` | Allow the Watchdog API to edit passthrough proxy profiles |
+| `WDG_ALLOW_PROXY_PROFILE_EDITS` | `false` | Allow the token-protected Watchdog API to edit passthrough proxy profiles |
 | `WDG_DITHER_CHARTS_JS_PATH` | `vendor/dither-charts.js` | Built Dither Kit dashboard chart bundle |
 | `WDG_DITHER_CHARTS_CSS_PATH` | `vendor/dither-charts.css` | Built Dither Kit dashboard chart styles |
 | `WDG_DEPARTURE_MONO_PATH` | `vendor/fonts/DepartureMono-Regular.woff2` | Local Departure Mono font used for dashboard titles and numeric displays |

@@ -47,7 +47,8 @@ Deleting a registration removes metadata only. The request must acknowledge
 `retain_historical_telemetry: true`; telemetry stays subject to normal retention.
 
 Proxy-profile changes through the API require operator opt-in with
-`WDG_ALLOW_PROXY_PROFILE_EDITS=true`. Enable this only when API token holders
+`WDG_ALLOW_PROXY_PROFILE_EDITS=true` and token-protected API access. Enable this
+only when API token holders
 are trusted to choose where proxied requests and client-supplied credentials
 are sent. API-managed profiles use passthrough authentication. HTTPS targets
 use private-address filtering and pinned DNS. Explicit loopback HTTP is

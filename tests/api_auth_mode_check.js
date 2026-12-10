@@ -120,6 +120,7 @@ async function run() {
 		handle = await startServer(7711, offDb, {
 			WDG_API_AUTH_MODE: 'off',
 			WDG_API_AUTH_TOKEN: '',
+			WDG_ALLOW_PROXY_PROFILE_EDITS: 'true',
 		});
 
 		const offStats = await httpRequest(7711, 'GET', '/api/stats');
@@ -138,7 +139,7 @@ async function run() {
 		assert.strictEqual((await httpRequest(7711, 'POST', '/api/sources/proxy/update', {
 			'Content-Type': 'application/json',
 		}, JSON.stringify({profile_name: 'fixture', profile: {upstream_base_url: 'https://api.example.test/v1'}}))).status, 403,
-		'proxy configuration edits should require startup opt-in');
+		'proxy configuration edits should require authenticated API access');
 		await stopServer(handle.child);
 		handle = null;
 
