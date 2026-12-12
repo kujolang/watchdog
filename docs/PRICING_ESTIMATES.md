@@ -19,7 +19,7 @@ Run this from the Watchdog repo root:
 node scripts/refresh_openrouter_pricing_catalog.js
 ```
 
-This fetches `https://openrouter.ai/api/v1/models`, applies the checked-in alias overrides from [`config/openrouter_pricing_aliases.json`](../config/openrouter_pricing_aliases.json), and rewrites the versioned catalog snapshot.
+This fetches `https://openrouter.ai/api/v1/models`, applies the checked-in alias overrides from [`config/openrouter_pricing_aliases.json`](../config/openrouter_pricing_aliases.json), and atomically replaces the versioned catalog snapshot. The refresh allows up to 30 seconds and 16 MiB for the response. A failed fetch or validation leaves the previous snapshot available.
 
 The December 7, 2026 snapshot contains 464 models. Relative to the November 29
 snapshot, it adds twenty-three newly advertised routes, removes thirty-four
@@ -101,7 +101,11 @@ node scripts/reprice_watchdog_requests.js \
   --apply
 ```
 
-Every applied run writes:
+For an apply that changes rows, Watchdog selects candidates and writes updated
+estimates and audit rows in a single SQLite transaction. Provider-reported
+request and trace costs are preserved. Run IDs are opaque strings.
+
+The audit tables record:
 
 - `pricing_reprice_runs`: one row per reprice execution
 - `pricing_reprice_changes`: before/after JSON for every changed request

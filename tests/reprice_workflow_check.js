@@ -8,6 +8,7 @@ const { execFileSync, spawnSync } = require('child_process');
 
 const root = path.join(__dirname, '..');
 const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'watchdog-reprice-'));
+process.on('exit', () => fs.rmSync(tempRoot, {recursive: true, force: true}));
 const dbPath = path.join(tempRoot, 'watchdog.db');
 const providerCatalogPath = path.join(root, 'config', 'provider_pricing_catalog.json');
 const catalogPath = path.join(root, 'config', 'openrouter_pricing_catalog.json');
@@ -17,6 +18,9 @@ const directPricingSource = catalog.models['openai/gpt-5.4'].pricing_source;
 const aliasPricingSource = catalog.aliases['~anthropic/claude-haiku-latest'].pricing_source;
 const scriptPath = path.join(root, 'scripts', 'reprice_watchdog_requests.js');
 
+const unknownFlag = spawnSync(process.execPath, [scriptPath, '--source-ap=ai-chat', '--models=openai/gpt-5.4'], {encoding: 'utf8'});
+assert.notEqual(unknownFlag.status, 0);
+assert.match(unknownFlag.stderr, /Unknown repricing option/);
 const invalidLimit = spawnSync('node', [scriptPath, '--limit=not-a-number', '--source-app=ai-chat'], { encoding: 'utf8' });
 assert.notEqual(invalidLimit.status, 0, 'invalid numeric CLI options should fail before generating malformed SQL');
 assert.match(invalidLimit.stderr, /--limit must be an integer from 1 to 25000/);
@@ -104,7 +108,8 @@ VALUES
 INSERT INTO traces (request_dbid, trace_id, model, cached_input_tokens, cache_write_input_tokens, pricing_source, pricing_kind)
 VALUES
   (1, 'trace-1', 'openai/gpt-5.4', 500, 0, 'watchdog-fallback-estimate:v1', 'fallback'),
-  (2, 'trace-2', '~anthropic/claude-haiku-latest', 100, 20, 'watchdog-fallback-estimate:v1', 'fallback');
+  (2, 'trace-2', '~anthropic/claude-haiku-latest', 100, 20, 'watchdog-fallback-estimate:v1', 'fallback'),
+  (1, 'trace-reported', 'openai/gpt-5.4', 0, 0, 'provider', 'provider_reported');
 `);
 
 const dryRun = JSON.parse(execFileSync('node', [scriptPath, `--db=${dbPath}`, `--provider-catalog=${providerCatalogPath}`, `--catalog=${catalogPath}`, '--source-app=ai-chat', '--models=openai/gpt-5.4,~anthropic/claude-haiku-latest', '--from-ms=1721260800000', '--until-ms=1721260801999'], { encoding: 'utf8' }));
@@ -146,5 +151,29 @@ assert.equal(auditRun.candidate_count, 2);
 assert.equal(auditRun.applied_change_count, 2);
 assert.deepStrictEqual(JSON.parse(auditRun.pricing_source), [directPricingSource, aliasPricingSource].sort(), 'reprice audit should record the sources actually applied');
 assert.equal(sqlite('SELECT COUNT(*) AS n FROM pricing_reprice_changes', true)[0].n, 2, 'applied reprices should be auditable');
+const change = sqlite('SELECT before_record_json, after_record_json FROM pricing_reprice_changes WHERE request_dbid = 1', true)[0];
+assert.equal(JSON.parse(change.before_record_json).cached_input_tokens, 0);
+assert.equal(JSON.parse(change.after_record_json).cached_input_tokens, 500);
 
+assert.equal(sqlite("SELECT pricing_kind FROM traces WHERE trace_id = 'trace-reported'", true)[0].pricing_kind, 'provider_reported');
+
+sqlite(`
+WITH RECURSIVE fixture(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM fixture WHERE n < 1200)
+INSERT INTO requests (source_app, model, input_tokens, output_tokens, created_at)
+SELECT 'bulk-fixture', 'openai/gpt-5.4', 100, 10, '1721260800000' FROM fixture;
+CREATE TRIGGER reject_fixture_audit BEFORE INSERT ON pricing_reprice_changes
+WHEN NEW.request_dbid = 7 BEGIN SELECT RAISE(ABORT, 'fixture audit failure'); END;
+`);
+const bulkArgs = [scriptPath, `--db=${dbPath}`, '--source-app=bulk-fixture', '--limit=1200', '--apply'];
+const failed = spawnSync(process.execPath, bulkArgs, {encoding: 'utf8'});
+assert.notEqual(failed.status, 0);
+assert.match(failed.stderr, /fixture audit failure/);
+assert.equal(sqlite("SELECT COUNT(*) FROM requests WHERE source_app = 'bulk-fixture' AND pricing_kind <> ''"), '0');
+assert.equal(sqlite('SELECT COUNT(*) FROM pricing_reprice_runs'), '1');
+sqlite('DROP TRIGGER reject_fixture_audit');
+const bulk = JSON.parse(execFileSync(process.execPath, bulkArgs, {encoding: 'utf8'}));
+assert.equal(bulk.candidate_rows, 1200);
+assert.ok(bulk.changed_request_ids.every((id, index, ids) => index === 0 || id > ids[index - 1]));
+assert.equal(sqlite("SELECT COUNT(*) FROM pricing_reprice_changes WHERE source_app = 'bulk-fixture'"), '1200');
+assert.equal(JSON.parse(execFileSync(process.execPath, bulkArgs, {encoding: 'utf8'})).candidate_rows, 0);
 console.log('reprice_workflow_check: PASS');
