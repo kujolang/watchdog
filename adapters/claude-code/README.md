@@ -2,7 +2,7 @@
 
 This official adapter maps Claude Code lifecycle hooks into `watchdog.telemetry.v2` without reading the transcript or retaining prompts, tool arguments, tool outputs, commands, paths, or working directories. It preserves source session, prompt, tool-call, and agent IDs as provenance; records payload byte counts; and submits through the bounded, metadata-only shared client.
 
-Configure command hooks for the desired events in Claude Code settings. Each command must pass the configured event explicitly:
+Configure command hooks for the desired events in Claude Code settings. Each command must pass the configured event explicitly. Quote the script path in the command if its directory name contains spaces.
 
 ```json
 {

@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
+import {copyFileSync, mkdirSync, mkdtempSync, rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 import {createClaudeHookBatch} from '../adapters/claude-code/watchdog-claude-hook.mjs';
 
 const now = new Date('2026-09-01T12:00:00.000Z');
@@ -49,4 +52,22 @@ const mismatch = spawnSync(process.execPath, ['adapters/claude-code/watchdog-cla
 });
 assert.equal(mismatch.status, 0, 'telemetry hook must never block the host');
 assert.match(mismatch.stderr, /does not match/);
+const temp = mkdtempSync(join(tmpdir(), 'watchdog hook with spaces '));
+try {
+	const adapterDir = join(temp, 'adapters', 'claude-code');
+	const clientDir = join(temp, 'clients', 'javascript');
+	mkdirSync(adapterDir, {recursive: true});
+	mkdirSync(clientDir, {recursive: true});
+	const hookPath = join(adapterDir, 'watchdog-claude-hook.mjs');
+	copyFileSync(new URL('../adapters/claude-code/watchdog-claude-hook.mjs', import.meta.url), hookPath);
+	copyFileSync(new URL('../clients/javascript/watchdog-telemetry.mjs', import.meta.url), join(clientDir, 'watchdog-telemetry.mjs'));
+	const withSpaces = spawnSync(process.execPath, [hookPath, '--event', 'SessionStart'], {
+		input: JSON.stringify({...input, hook_event_name: 'Stop'}), encoding: 'utf8',
+		env: {...process.env, WATCHDOG_TELEMETRY_DEBUG: '1'},
+	});
+	assert.equal(withSpaces.status, 0);
+	assert.match(withSpaces.stderr, /does not match/, 'entry point did not run from a path with spaces');
+} finally {
+	rmSync(temp, {recursive: true, force: true});
+}
 console.log('claude code adapter suite passed');
