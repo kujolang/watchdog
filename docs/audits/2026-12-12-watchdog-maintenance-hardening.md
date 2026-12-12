@@ -1,7 +1,7 @@
 # Watchdog maintenance hardening · 2026-12-12
 
 Watchdog on `main` started at `aec1465f96aec315024f981181db8643749b5e3e`.
-The verified code ends at `cfc76dd04465e435d600a97ab47a7aaec1d97790`.
+The verified code ends at `3f8611a44e7b52712f074210c1909f3e08110708`.
 This pass focused on historical repricing, pricing catalog publication,
 JSONL replay and the Claude Code command hook. Earlier reports cover the
 proxy and browser trust boundaries, SQLite backup paths and delivery queues.
@@ -14,6 +14,7 @@ proxy and browser trust boundaries, SQLite backup paths and delivery queues.
 | M02 | P0 | Catalog refresh | The fetch had no response budget or deadline and publication overwrote the catalog in place. Rate validation admitted values that cannot become finite per-million rates. | Fixed. Cap the response at 16 MiB and 30 seconds. Validate before writing and publish from a temporary sibling with an atomic rename. |
 | M03 | P0 | JSONL replay | The server wrote each line before validating subsequent lines, so malformed or oversized-in-count documents could leave a committed prefix. | Fixed for input validation. Validate the complete bounded request and policy-approved canonical shapes before persistence. Keep existing per-line storage semantics for database conflicts and document them. |
 | M04 | P0 | Claude Code entry point | The adapter compared a raw filesystem path with an encoded module URL. Direct CLI invocation could silently do nothing when the checkout path contained spaces. | Fixed. Use Node's entry-point marker and test a copied installation with spaces. |
+| M05 | P1 | Trace joins during repricing | SQLite scanned the trace table for each selected request. The new apply transaction holds its writer reservation across this query. | Fixed. Schema initialization adds an index on `traces.request_dbid`. The migration suite checks that startup recreates it on an existing database. |
 
 ## Coverage and compatibility
 
@@ -43,7 +44,8 @@ separate archived checkouts. The baseline recorded readiness, loopback
 delivery and benchmark failures on this host. The candidate also recorded
 the existing Agents SDK loopback failure.
 [Hosted Linux verification](https://github.com/kujolang/watchdog/actions/runs/49018270230)
-covers the same implementation commits.
+covers the four maintenance fixes. The trace index was checked separately
+using Kujo schema initialization and SQLite query plans.
 
 - `node tests/reprice_workflow_check.js` passed, including transaction
   rollback after a late audit insert failure, idempotent retry, preservation
@@ -51,7 +53,14 @@ covers the same implementation commits.
 - The matched 1,200-row comparison used identical isolated SQLite fixtures
   on macOS. The original CLI exited 1 with `E2BIG` and wrote zero audit
   changes. The updated CLI exited 0 and wrote 1,200 audit changes.
-  Latency, memory and token usage were outside measurement scope.
+  A second fixture timed only the two cached-token lookups on an
+  in-memory database with 20,000 traces and 1,200 selected requests.
+  After one warmup per variant, median time was 9,731 ms without the index
+  and 5.86 ms with it. The three samples ranged from 6,160 to 11,306 ms
+  and 4.50 to 58.38 ms respectively, under variable host load. Both
+  returned 1,200 rows with checksum 17,972. The query plan showed indexed
+  searches after the change. These timings exclude SQLite startup,
+  index construction and the apply transaction.
 - `node tests/pricing_refresh_publication_check.mjs` and
   `node tests/openrouter_pricing_catalog_check.js` passed. Refresh was tested
   with loopback fixtures, including an oversized response and recovery.
