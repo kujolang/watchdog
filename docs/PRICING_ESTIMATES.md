@@ -103,7 +103,8 @@ node scripts/reprice_watchdog_requests.js \
 
 For an apply that changes rows, Watchdog selects candidates and writes updated
 estimates and audit rows in a single SQLite transaction. Provider-reported
-request and trace costs are preserved. Run IDs are opaque strings.
+request and trace costs are preserved. Run IDs are opaque strings. On startup, Watchdog creates
+the trace-to-request lookup index on both new and existing databases.
 
 The audit tables record:
 

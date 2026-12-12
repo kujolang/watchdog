@@ -384,6 +384,7 @@ func ensure_schema(db) {
 	db_execute(db, "CREATE INDEX IF NOT EXISTS idx_audit_events_action_result ON audit_events(action, result)", [])
 	db_execute(db, "CREATE INDEX IF NOT EXISTS idx_traces_started_at ON traces(started_at_ms)", [])
 	db_execute(db, "CREATE INDEX IF NOT EXISTS idx_traces_session_id ON traces(session_id)", [])
+	db_execute(db, "CREATE INDEX IF NOT EXISTS idx_traces_request_dbid ON traces(request_dbid)", [])
 	db_execute(db, "CREATE INDEX IF NOT EXISTS idx_traces_source_status ON traces(source_app, status)", [])
 	db_execute(db, "CREATE INDEX IF NOT EXISTS idx_traces_source_pricing ON traces(source_app, pricing_kind)", [])
 	db_execute(db, "CREATE INDEX IF NOT EXISTS idx_trace_spans_trace_start ON trace_spans(trace_id, started_at_ms)", [])
