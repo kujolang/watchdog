@@ -41,7 +41,9 @@ pass's [hosted Linux workflow](https://github.com/kujolang/watchdog/actions/runs
 completed successfully. Local baseline and candidate `npm test` runs used
 separate archived checkouts. The baseline recorded readiness, loopback
 delivery and benchmark failures on this host. The candidate also recorded
-the existing Agents SDK loopback failure. Focused verification results follow.
+the existing Agents SDK loopback failure.
+[Hosted Linux verification](https://github.com/kujolang/watchdog/actions/runs/49018270230)
+covers the same implementation commits.
 
 - `node tests/reprice_workflow_check.js` passed, including transaction
   rollback after a late audit insert failure, idempotent retry, preservation
@@ -55,7 +57,9 @@ the existing Agents SDK loopback failure. Focused verification results follow.
   with loopback fixtures, including an oversized response and recovery.
 - `KUJO_BIN=<Kujo 1.6.0> WDG_BACKUP_ENABLED=false node tests/telemetry_v2_api_suite.js`
   passed, including malformed JSON, an invalid canonical record, and
-  101-line input with a valid leading record.
+  101-line input with a valid leading record. Running the new assertion
+  against the archived baseline confirmed that an invalid second line
+  previously left the first one committed.
 - `node tests/claude_code_adapter_suite.mjs` passed on supported Node 22,
   24 and 26 installations.
 - `npm ci --ignore-scripts --no-audit --no-fund`, `npm run typecheck`,
