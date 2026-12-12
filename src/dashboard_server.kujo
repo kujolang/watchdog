@@ -4575,12 +4575,11 @@ server := server.route("POST", "/telemetry/v2/jsonl/replay", func(req) {
 	body := to_string(safe_dict_get(req, "body", ""))
 	if utf8_byte_length(body) > MAX_PARSE_BODY_BYTES { return api_error(400, "JSONL replay body exceeds configured parse limit") }
 	lines := split(body, "\n")
-	accepted := 0
-	deduplicated := 0
+	approved_batches := []
 	for line in lines {
 		text := trim(line)
 		if text != "" {
-			if accepted + deduplicated >= 100 { return api_error(400, "JSONL replay accepts at most 100 records") }
+			if len(approved_batches) >= 100 { return api_error(400, "JSONL replay accepts at most 100 records") }
 			parsed := parse_json_safe(text)
 			if parsed["ok"] == false || type(parsed["data"]) != "dict" { return api_error(400, "Invalid JSONL replay line") }
 			envelope := parsed["data"]
@@ -4597,13 +4596,22 @@ server := server.route("POST", "/telemetry/v2/jsonl/replay", func(req) {
 				"producer": {"name": producer_name, "version": "jsonl-v2", "adapter_id": "watchdog.jsonl-replay", "adapter_version": "watchdog.ingestion-adapter.v1", "original_schema": JSONL_V2_VERSION},
 				"records": [record]
 			}
-			result := persist_canonical_batch(batch)
-			if result["ok"] == false {
-				if safe_dict_get(result, "error_code", "") == "record_identity_conflict" { return api_error(409, "record_identity_conflict") }
-				return api_error(400, result["error"])
-			}
-			if result["deduplicated"] { deduplicated = deduplicated + 1 } else { accepted = accepted + 1 }
+			approved := canonical_policy_batch(batch)
+			validation := watchdog_telemetry_repository_validate(approved)
+			if validation["ok"] == false { return api_error(400, validation["error"]) }
+			approved_batches = push(approved_batches, approved)
 		}
+	}
+
+	accepted := 0
+	deduplicated := 0
+	for approved in approved_batches {
+		result := persist_approved_canonical_batch(approved)
+		if result["ok"] == false {
+			if safe_dict_get(result, "error_code", "") == "record_identity_conflict" { return api_error(409, "record_identity_conflict") }
+			return api_error(400, result["error"])
+		}
+		if result["deduplicated"] { deduplicated = deduplicated + 1 } else { accepted = accepted + 1 }
 	}
 	return api_ok({"accepted": accepted, "deduplicated": deduplicated, "jsonl_version": JSONL_V2_VERSION})
 })

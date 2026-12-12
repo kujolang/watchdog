@@ -6,6 +6,11 @@ Each line contains `jsonl_version`, `schema_version`, export timestamp, original
 
 `POST /telemetry/v2/jsonl/replay` accepts at most 100 v2 lines within the configured parse-body limit. Replay reapplies current Watchdog privacy policy, validates the canonical contract, and preserves producer/record identity. Exact line replay is idempotent. An older export cannot restore content that policy removed before export.
 
+Watchdog checks the line count, envelope, and canonical record contracts for the
+whole replay before writing records. Storage is still per line. If a later
+record conflicts with stored identity or parent relationships, earlier
+successful writes may remain. Correct the conflicting line before retrying.
+
 Configuration:
 
 - `WDG_JSONL_CURSOR_SECRET` signs resume cursors. In token-auth mode the API token is the default signing secret. Local unauthenticated mode uses a local interoperability default; operators who persist cursors across deployments should configure a stable secret.

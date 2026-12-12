@@ -144,6 +144,14 @@ async function run() {
 		assert.strictEqual(replayFirst.status, 200, replayFirst.body);
 		assert.strictEqual(JSON.parse(replayFirst.body).data.accepted, 0);
 		assert.strictEqual(JSON.parse(replayFirst.body).data.deduplicated, 1, 'lossless JSONL replay should deduplicate an existing canonical record');
+		const newLine = JSON.stringify({...envelope, record_id: 'preflight-fixture', record: {...envelope.record, record_id: 'preflight-fixture'}});
+		const invalidRecord = JSON.stringify({...envelope, record: {...envelope.record, record_type: 'invalid'}});
+		for (const invalidSuffix of ['incomplete-json', invalidRecord, Array(100).fill(newLine).join('\n')]) {
+			const rejected = await request('POST', '/telemetry/v2/jsonl/replay', newLine + '\n' + invalidSuffix);
+			assert.strictEqual(rejected.status, 400, rejected.body);
+			const current = await request('GET', `/telemetry/v2/jsonl?cursor=${cursor}`);
+			assert.strictEqual(current.body, '', 'invalid replay must leave the valid prefix uncommitted');
+		}
 		const replaySecond = await request('POST', '/telemetry/v2/jsonl/replay', jsonl.body);
 		assert.strictEqual(JSON.parse(replaySecond.body).data.deduplicated, 1, 'JSONL replay was not idempotent');
 
