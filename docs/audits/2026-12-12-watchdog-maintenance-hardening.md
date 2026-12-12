@@ -40,12 +40,16 @@ behavior. The scope includes no dependency or lockfile changes.
 Node 26.12.1 and Kujo 1.6.0 were used for local tests. The previous security
 pass's [hosted Linux workflow](https://github.com/kujolang/watchdog/actions/runs/48459045775)
 completed successfully. Local baseline and candidate `npm test` runs used
-separate archived checkouts. The baseline recorded readiness, loopback
-delivery and benchmark failures on this host. The candidate also recorded
-the existing Agents SDK loopback failure.
-[Hosted Linux verification](https://github.com/kujolang/watchdog/actions/runs/49018270230)
-covers the four maintenance fixes. The trace index was checked separately
-using Kujo schema initialization and SQLite query plans.
+separate archived checkouts. The baseline logged 64 passes and seven
+failures before the runner stopped. The candidate logged 44 passes and
+two failed checks, including the same Agents SDK loopback failure, before
+`ENOSPC` stopped receipt creation. The rate-limit eviction check produced
+an empty log during the disk failure. Full Linux verification for the
+final implementation runs in
+[Watchdog CI](https://github.com/kujolang/watchdog/actions/runs/49018757499).
+The focused migration suite passed with the final index code and its
+existing-database regression assertion.
+
 
 - `node tests/reprice_workflow_check.js` passed, including transaction
   rollback after a late audit insert failure, idempotent retry, preservation
