@@ -704,7 +704,9 @@ are not qualified for concurrent intake. Run the bounded regression with
 
 Run `KUJO_BIN=/path/to/kujo npm test` for all self-contained JavaScript and MJS
 checks. Logs and a structured receipt are saved in `tmp/verification/`; override
-that directory with `WDG_VERIFICATION_DIR`. The suite disables scheduled
+that directory with `WDG_VERIFICATION_DIR`. The runner checkpoints
+`receipt.json` after each check. A receipt with `complete: false` contains
+the results recorded before an interruption. The suite disables scheduled
 backups and gives backup fixtures dedicated destinations. Set `AGENTS_SDK_PATH` to include the
 external Agents SDK integration (otherwise explicitly reported as skipped).
 Run `npm ci --ignore-scripts`, `npm run build:charts`, and `npm run typecheck`
