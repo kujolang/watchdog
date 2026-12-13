@@ -32,11 +32,15 @@ function createCollector(port, status, protobuf = false) {
 			if (holdResponse) await holdResponse();
 			res.writeHead(req.url === '/partial/v1/traces' ? 200 : status, {'Content-Type': protobuf ? 'application/x-protobuf' : 'application/json', ...(status === 429 ? {'Retry-After': '1'} : {})});
 			if (req.url === '/partial/v1/traces') {
-				res.end(protobuf ? Buffer.from([0x0a, 0x02, 0x08, 0x01]) : '{"partialSuccess":{"rejectedSpans":"1"}}');
+				res.end(protobuf ? Buffer.from([0x0a, 0x02, 0x08, 0x01]) : '{"partialSuccess":{"rejectedSpans":"1e0"}}');
 				return;
 			}
 			if (req.url === '/malformed/v1/traces') {
 				res.end(protobuf ? Buffer.from([10, 2, 8]) : 'invalid response');
+				return;
+			}
+			if (req.url === '/collector/v1/traces' || req.url === '/langfuse/v1/traces') {
+				res.end(req.url === '/collector/v1/traces' ? '{"partialSuccess":null}' : '{"partial_success":{"rejected_spans":"0e0"}}');
 				return;
 			}
 			res.end(status >= 200 && status < 300 ? (protobuf ? Buffer.alloc(0) : '{}') : JSON.stringify({error: 'rate limited'}));

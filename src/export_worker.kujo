@@ -212,12 +212,20 @@ func worker_json_rejected_spans(body) {
 	try {
 		parsed := parse_json(body)
 		if type(parsed) != "dict" { return -1 }
-		partial := worker_get(parsed, "partialSuccess", worker_get(parsed, "partial_success", {}))
+		partial := worker_get(parsed, "partialSuccess", worker_get(parsed, "partial_success", null))
+		if type(partial) == "null" { return 0 }
 		if type(partial) != "dict" { return -1 }
-		raw := to_string(worker_get(partial, "rejectedSpans", worker_get(partial, "rejected_spans", 0)))
-		if !regex_match(raw, "^[0-9]+$") { return -1 }
-		# Any nonzero value denotes partial success, even above integer range.
-		if regex_match(raw, "^0+$") { return 0 }
+		count := worker_get(partial, "rejectedSpans", worker_get(partial, "rejected_spans", null))
+		if type(count) == "null" { return 0 }
+		raw := to_string(count)
+		if regex_match(raw, "^[0-9]+$") {
+			if regex_match(raw, "^0+$") { return 0 }
+			return 1
+		}
+		if !regex_match(raw, "^-?[0-9]+([.][0-9]+)?([eE][+-]?[0-9]+)?$") { return -1 }
+		number := parse_float(raw)
+		if number < 0 || number >= 9223372036854775808.0 || number != floor(number) { return -1 }
+		if number == 0 { return 0 }
 		return 1
 	} except err { return -1 }
 }

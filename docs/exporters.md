@@ -42,6 +42,8 @@ A collector response and its journal updates are committed as one SQLite transac
 - `2xx`: an empty response or a valid acknowledgement with zero rejected spans
   marks the batch sent. An unparseable acknowledgement is terminal with an
   unknown delivery outcome, like a partial success without record identities.
+  JSON acknowledgements accept unset fields and numeric count forms from
+  [ProtoJSON](https://protobuf.dev/programming-guides/json/).
 - network errors, timeouts, `408`, `429`, and `5xx`: retry with capped exponential jitter; integer `Retry-After` is honored up to five minutes.
 - `401/403`: pause the profile to prevent credential hammering.
 - other `4xx`: dead-letter with bounded reason and payload hash.
