@@ -28,7 +28,9 @@ Committed profiles contain environment-variable names, never credential values:
 
 HTTPS is mandatory except for explicit loopback HTTP (`127.0.0.1`, `localhost`, or `[::1]`). User-info, query strings, and fragments are rejected. The worker never forwards source request credentials and does not print resolved header values.
 
-Redirects are disabled, response bodies are capped at 64 KiB, and remote HTTPS profiles default to Kujo's DNS-pinned `deny_private` destination policy. This blocks private, loopback, link-local, multicast, and unspecified DNS answers. Set `allow_private_network: true` only for an operator-controlled internal collector; loopback HTTP collectors are recognized explicitly. Hop-by-hop, host, cookie, proxy-authorization, and content-length header mappings are rejected.
+Redirects are disabled, response bodies are capped at 64 KiB, and remote HTTPS profiles default to Kujo's DNS-pinned `deny_private` destination policy. This blocks private, loopback, link-local, multicast, and unspecified DNS answers. Set `allow_private_network: true` only for an operator-controlled internal collector; loopback HTTP collectors are recognized explicitly. Transport and content framing headers are owned by the worker. Header
+mappings reject hop-by-hop headers, Host, cookies, content type and encoding,
+content length, and case-insensitive duplicates.
 
 ## Delivery semantics
 
@@ -37,15 +39,25 @@ A file-backed database has one exporter worker at a time. Watchdog takes a write
 A collector response and its journal updates are committed as one SQLite transaction after network I/O. An interruption between the response and the local commit can still cause replay, so delivery remains at least once. Queue eviction during a request remains terminal in the journal.
 
 
-- `2xx`: sent when the collector reports no rejected spans.
+- `2xx`: an empty response or a valid acknowledgement with zero rejected spans
+  marks the batch sent. An unparseable acknowledgement is terminal with an
+  unknown delivery outcome, like a partial success without record identities.
 - network errors, timeouts, `408`, `429`, and `5xx`: retry with capped exponential jitter; integer `Retry-After` is honored up to five minutes.
 - `401/403`: pause the profile to prevent credential hammering.
 - other `4xx`: dead-letter with bounded reason and payload hash.
 - attempt limit: dead-letter.
 - OTLP partial success with rejected spans: terminal dead-letter metadata records the affected batch. The collector gives a rejected count, so each record’s delivery outcome is unknown. The [OTLP/HTTP specification](https://opentelemetry.io/docs/specs/otlp/#partial-success-1) prohibits replaying this batch.
-- queue capacity: oldest pending/retry delivery becomes `dropped`; canonical local data remains intact.
-- queue age: pending/retry rows older than the profile bound become `dropped` before transport.
-- terminal history and dead letters are age- and count-bounded independently from canonical telemetry retention.
+- queue capacity: the oldest pending/retry deliveries make room for fitting
+  incoming records. A record larger than the full byte budget is dropped
+  without displacing fitting records. Backfill skips records larger than
+  available capacity before applying its candidate limit.
+- queue age: pending/retry rows older than the profile bound become `dropped`
+  during each worker cycle, including when a profile is paused for invalid
+  config or missing credentials.
+- terminal history ages out independently of canonical telemetry. Dead letters
+  also have a count bound. Malformed local queue records and records whose
+  mapped payload exceeds the transport cap leave the queue even when a valid
+  batch can be delivered in the same cycle.
 
 Defaults are 50,000 pending/retry records per profile, a seven-day queue age, seven-day terminal history, 10,000 dead letters, 256 records or 512 KiB per request, ten attempts, and a 10-second request timeout. The request cap applies to the encoded JSON or Protobuf bytes before compression. The mapper preserves RFC 3339 offsets and fractional seconds from canonical records. Intake and backfill commit their capacity checks and journal writes under SQLite’s write lock. Global caps are enforced. `GET /api/telemetry/v2/export-status` exposes queue/profile health, and the local dashboard renders it without requiring a remote destination. Optional exporter failure never fails proxy forwarding. `/api/admin/prune` covers canonical records and terminal exporter history in addition to the legacy tables; pending/retry delivery rows remain protected until delivery policy drops or sends them.
 

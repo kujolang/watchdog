@@ -35,6 +35,10 @@ function createCollector(port, status, protobuf = false) {
 				res.end(protobuf ? Buffer.from([0x0a, 0x02, 0x08, 0x01]) : '{"partialSuccess":{"rejectedSpans":"1"}}');
 				return;
 			}
+			if (req.url === '/malformed/v1/traces') {
+				res.end(protobuf ? Buffer.from([10, 2, 8]) : 'invalid response');
+				return;
+			}
 			res.end(status >= 200 && status < 300 ? (protobuf ? Buffer.alloc(0) : '{}') : JSON.stringify({error: 'rate limited'}));
 		});
 	});
@@ -117,6 +121,10 @@ async function run() {
 			{id: 'protobuf', type: 'otlp_http', enabled: true, endpoint: `http://127.0.0.1:${protobufPort}/v1/traces`, mapping_profile: 'otel.genai.v1', encoding: 'protobuf', compression: 'gzip', batch_records: 32, timeout_seconds: 3, max_attempts: 3},
 			{id: 'partial-json', type: 'otlp_http', endpoint: `http://127.0.0.1:${successPort}/partial/v1/traces`},
 			{id: 'partial-protobuf', type: 'otlp_http', endpoint: `http://127.0.0.1:${protobufPort}/partial/v1/traces`, encoding: 'protobuf'},
+			{id: 'malformed-json', type: 'otlp_http', endpoint: `http://127.0.0.1:${successPort}/malformed/v1/traces`},
+			{id: 'malformed-protobuf', type: 'otlp_http', endpoint: `http://127.0.0.1:${protobufPort}/malformed/v1/traces`, encoding: 'protobuf'},
+			{id: 'invalid-headers', type: 'otlp_http', endpoint: `http://127.0.0.1:${successPort}/v1/traces`, headers_from_env: {'content-TYPE': 'WDG_TEST_OTLP_AUTH'}},
+			{id: 'paused-expired', type: 'otlp_http', endpoint: `http://127.0.0.1:${successPort}/v1/traces`, headers_from_env: {Authorization: 'WDG_TEST_MISSING_EXPORTER_CREDENTIAL'}, max_queue_age_seconds: 60},
 			{id: 'expired', type: 'otlp_http', enabled: true, endpoint: 'http://127.0.0.1:17731/v1/traces', mapping_profile: 'otel.genai.v1', batch_records: 32, timeout_seconds: 1, max_attempts: 3, max_queue_age_seconds: 60},
 		]}));
 		watchdog = await startWatchdog();
@@ -152,16 +160,16 @@ async function run() {
 		assert.strictEqual(intake.status, 200, intake.body);
 		assert.strictEqual(JSON.parse(intake.body).data.deduplicated, false, 'retry must create the complete batch and its journal');
 		const expiryDb = new DatabaseSync(dbPath);
-		expiryDb.prepare("UPDATE telemetry_export_deliveries SET created_at_ms = ? WHERE profile_id = 'expired'").run(Date.now() - 120_000);
+		expiryDb.prepare("UPDATE telemetry_export_deliveries SET created_at_ms = ? WHERE profile_id IN ('expired','paused-expired')").run(Date.now() - 120_000);
 		expiryDb.close();
 
 		const workerOutput = await runWorker();
 		assert.match(workerOutput, /"status":"sent"/);
 		assert.match(workerOutput, /"status":"retry"/);
 		assert.match(workerOutput, /"profile":"expired"[^}]*"status":"idle"/);
-		assert.strictEqual(successCollector.received.length, 8, 'destination-profile delivery count drift');
+		assert.strictEqual(successCollector.received.length, 9, 'destination-profile delivery count drift');
 		assert.strictEqual(retryCollector.received.length, 1, 'retry collector delivery count drift');
-		assert.strictEqual(protobufCollector.received.length, 2, 'protobuf collector delivery count drift: ' + workerOutput);
+		assert.strictEqual(protobufCollector.received.length, 3, 'protobuf collector delivery count drift: ' + workerOutput);
 		const delivered = successCollector.received.find((item) => item.url === '/v1/traces');
 		assert.strictEqual(delivered.method, 'POST');
 		assert.strictEqual(delivered.url, '/v1/traces');
@@ -204,6 +212,13 @@ async function run() {
 		}
 		assert.ok(rows.some((row) => row.profile_id === 'expired' && row.status === 'dropped' && row.records === 4));
 
+		assert.ok(rows.some(row => row.profile_id === 'paused-expired' && row.status === 'dropped' && row.records === 4));
+		assert.ok(rows.some(row => row.profile_id === 'invalid-headers' && row.status === 'pending' && row.paused_reason === 'invalid header environment mapping'));
+		for (const profile of ['malformed-json', 'malformed-protobuf']) {
+			assert.ok(rows.some(row => row.profile_id === profile && row.status === 'dead' && row.records === 4));
+			assert.ok(rows.some(row => row.profile_id === profile && row.paused_reason === 'OTLP acknowledgement was malformed'));
+		}
+
 		for (const profile of ['partial-json', 'partial-protobuf']) {
 			assert.ok(rows.some(row => row.profile_id === profile && row.status === 'dead' && row.records === 4),
 				`partial success on ${profile} must be terminal`);
@@ -217,6 +232,8 @@ async function run() {
 			const batchId = boundDb.prepare('SELECT batch_dbid FROM telemetry_records_v2 LIMIT 1').get().batch_dbid;
 			const insertRecord = boundDb.prepare("INSERT INTO telemetry_records_v2 (batch_dbid, producer_name, record_id, record_type, trace_id, observed_at, canonical_json, created_at) VALUES (?, 'fixture', ?, 'span', ?, ?, ?, ?)");
 			const enqueue = boundDb.prepare("INSERT INTO telemetry_export_deliveries (profile_id, record_dbid, status, created_at_ms, updated_at_ms) VALUES ('success', ?, 'pending', ?, ?)");
+			const malformed = insertRecord.run(batchId, 'bound-malformed', batch.records[0].trace_id, batch.records[0].observed_at, 'invalid fixture record', String(Date.now()));
+			enqueue.run(malformed.lastInsertRowid, Date.now(), Date.now());
 			for (let index = 0; index < 2; index++) {
 				const record = structuredClone(batch.records[index]);
 				record.record_id = `bound-${index}`;
@@ -228,6 +245,11 @@ async function run() {
 		} finally { boundDb.close(); }
 		const previousCount = successCollector.received.length;
 		await runWorker();
+		const invalidDb = new DatabaseSync(dbPath, {readOnly: true});
+		try {
+			const invalid = invalidDb.prepare("SELECT d.status FROM telemetry_export_deliveries d JOIN telemetry_records_v2 r ON r.id = d.record_dbid WHERE r.record_id = 'bound-malformed'").get();
+			assert.equal(invalid.status, 'dead', 'malformed record must leave the queue in the same pass as valid deliveries');
+		} finally { invalidDb.close(); }
 		await runWorker();
 		const bounded = successCollector.received.slice(previousCount);
 		assert.strictEqual(bounded.length, 2, 'large multibyte records must be delivered in separate batches');

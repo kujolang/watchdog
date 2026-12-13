@@ -296,26 +296,6 @@ func pb_decode_varint(data, offset) {
 	return {"ok": false, "value": 0, "offset": i}
 }
 
-# Decodes only ExportTraceServiceResponse.partial_success.rejected_spans.
-# Malformed or unsupported responses are reported as -1 so the worker retries.
-export watchdog_otlp_protobuf_rejected_spans := func(data) {
-	if type(data) != "bytes" || len(data) == 0 { return 0 }
-	outer_key := pb_decode_varint(data, 0)
-	if outer_key["ok"] == false || outer_key["value"] != 10 { return -1 }
-	outer_length := pb_decode_varint(data, outer_key["offset"])
-	if outer_length["ok"] == false { return -1 }
-	start := outer_length["offset"]
-	end := start + outer_length["value"]
-	if end > len(data) { return -1 }
-	if start == end { return 0 }
-	inner_key := pb_decode_varint(data, start)
-	if inner_key["ok"] == false { return -1 }
-	if inner_key["value"] != 8 { return 0 }
-	rejected := pb_decode_varint(data, inner_key["offset"])
-	if rejected["ok"] == false { return -1 }
-	return rejected["value"]
-}
-
 func pb_bytes_text(data) {
 	return decode_base64_utf8(encode_base64(data))
 }
@@ -654,4 +634,22 @@ export watchdog_otlp_protobuf_encode_response := func(rejected_spans, error_mess
 	if rejected_spans > 0 { partial_bytes = concat(partial_bytes, pb_field_varint(1, rejected_spans)) }
 	if trim(to_string(error_message)) != "" { partial_bytes = concat(partial_bytes, pb_field_text(2, error_message)) }
 	return bytes(pb_field_bytes(1, partial_bytes))
+}
+
+# Decode the rejected span count from an OTLP response. Return -1 for malformed data.
+export watchdog_otlp_protobuf_rejected_spans := func(data) {
+	if type(data) != "bytes" { return -1 }
+	outer := pb_parse_fields(data)
+	if !outer["ok"] { return -1 }
+	rejected := 0
+	for field in pb_fields_number(outer["fields"], 1) {
+		if field["wire"] != 2 { return -1 }
+		partial := pb_parse_fields(field["value"])
+		if !partial["ok"] { return -1 }
+		for count in pb_fields_number(partial["fields"], 1) {
+			if count["wire"] != 0 { return -1 }
+			rejected = count["value"]
+		}
+	}
+	return rejected
 }

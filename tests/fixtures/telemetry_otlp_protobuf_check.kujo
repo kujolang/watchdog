@@ -62,4 +62,7 @@ assert(nested_span["attributes"][1]["value"]["bytesValue"] == "AAEC/w==", "bytes
 assert(watchdog_otlp_protobuf_rejected_spans(bytes([])) == 0, "empty success response must decode")
 assert(watchdog_otlp_protobuf_rejected_spans(bytes([10,2,8,3])) == 3, "partial success rejection count must decode")
 assert(watchdog_otlp_protobuf_rejected_spans(bytes([255])) == -1, "malformed protobuf response must fail closed")
+assert(watchdog_otlp_protobuf_rejected_spans(bytes([16,0,10,5,18,1,120,8,3])) == 3, "count after a message and unknown response field must decode")
+assert(watchdog_otlp_protobuf_rejected_spans(bytes([10,1,8,16,0])) == -1, "count must fit inside the partial-success message")
+
 print(encode_base64(encoded))

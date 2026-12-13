@@ -44,13 +44,17 @@ func worker_endpoint_allowed(endpoint) {
 func worker_profile_headers(profile, content_type) {
 	headers := {"Content-Type": content_type, "User-Agent": "kujo-watchdog-exporter/1"}
 	header_env := worker_get(profile, "headers_from_env", {})
-	if type(header_env) != "dict" { return {"ok": true, "headers": headers, "error": ""} }
+	if type(header_env) != "dict" { return {"ok": false, "headers": {}, "error": "invalid header environment mapping"} }
+	seen := {}
 	for header_name in keys(header_env) {
 		name := trim(to_string(header_name))
 		env_name := trim(to_string(header_env[header_name]))
 		lower_name := to_lower(name)
-		blocked_names := ["host", "content-length", "transfer-encoding", "connection", "proxy-authorization", "cookie", "set-cookie"]
-		if name == "" || env_name == "" || contains(name, "\n") || contains(name, "\r") || contains(name, ":") || contains(name, " ") || contains(blocked_names, lower_name) { return {"ok": false, "headers": {}, "error": "invalid header environment mapping"} }
+		blocked_names := ["host", "content-type", "content-encoding", "content-length", "transfer-encoding", "connection", "keep-alive", "proxy-connection", "proxy-authenticate", "proxy-authorization", "te", "trailer", "upgrade", "cookie", "set-cookie"]
+		if !regex_match(name, "^[A-Za-z0-9!#$%&'*+.^_`|~-]+$") || env_name == "" || contains(blocked_names, lower_name) || has_key(seen, lower_name) {
+			return {"ok": false, "headers": {}, "error": "invalid header environment mapping"}
+		}
+		seen[lower_name] = true
 		value := env(env_name)
 		if type(value) == "null" || trim(to_string(value)) == "" { return {"ok": false, "headers": {}, "error": "required credential environment variable is missing: " + env_name} }
 		headers[name] = trim(to_string(value))
@@ -167,47 +171,66 @@ func worker_parse_record(row) {
 func worker_select_payload(rows, mapping_profile, encoding) {
 	max_bytes := 524288
 	input_bytes := 0
-	for row in rows { input_bytes = input_bytes + byte_length(row["canonical_json"]) }
-
-	# Prove the wire size once for small batches. Near the cap, keep the
-	# existing greedy selection so a large record does not block smaller ones.
-	if input_bytes <= max_bytes {
-		all_records := []
-		parsed_rows := []
-		for row in rows {
-			parsed := worker_parse_record(row)
-			if type(parsed) == "dict" {
-				all_records = push(all_records, parsed)
-				parsed_rows = push(parsed_rows, row)
-			}
-		}
-		if len(all_records) > 0 {
-			payload := worker_encode(all_records, mapping_profile, encoding)
-			if byte_length(payload) <= max_bytes { return {"rows": parsed_rows, "payload": payload} }
-		}
+	rejected := []
+	parsed_rows := []
+	all_records := []
+	for row in rows {
+		parsed := worker_parse_record(row)
+		if type(parsed) != "dict" { rejected = push(rejected, row); continue }
+		input_bytes = input_bytes + byte_length(row["canonical_json"])
+		parsed_rows = push(parsed_rows, row)
+		all_records = push(all_records, parsed)
+	}
+	if len(all_records) > 0 && input_bytes <= max_bytes {
+		payload := worker_encode(all_records, mapping_profile, encoding)
+		if byte_length(payload) <= max_bytes { return {"rows": parsed_rows, "payload": payload, "rejected": rejected} }
 	}
 
 	records := []
 	delivery_rows := []
 	payload := ""
-	for row in rows {
-		parsed := worker_parse_record(row)
-		if type(parsed) != "dict" { continue }
-		candidate := push(records, parsed)
+	index := 0
+	while index < len(parsed_rows) {
+		row := parsed_rows[index]
+		record := all_records[index]
+		index = index + 1
+		candidate := push(records, record)
 		encoded := worker_encode(candidate, mapping_profile, encoding)
 		if byte_length(encoded) <= max_bytes {
 			records = candidate
 			delivery_rows = push(delivery_rows, row)
 			payload = encoded
+		} else if len(records) == 0 || byte_length(worker_encode([record], mapping_profile, encoding)) > max_bytes {
+			rejected = push(rejected, row)
 		}
 	}
-	return {"rows": delivery_rows, "payload": payload}
+	return {"rows": delivery_rows, "payload": payload, "rejected": rejected}
+}
+
+func worker_json_rejected_spans(body) {
+	if trim(body) == "" { return 0 }
+	try {
+		parsed := parse_json(body)
+		if type(parsed) != "dict" { return -1 }
+		partial := worker_get(parsed, "partialSuccess", worker_get(parsed, "partial_success", {}))
+		if type(partial) != "dict" { return -1 }
+		raw := to_string(worker_get(partial, "rejectedSpans", worker_get(partial, "rejected_spans", 0)))
+		if !regex_match(raw, "^[0-9]+$") { return -1 }
+		# Any nonzero value denotes partial success, even above integer range.
+		if regex_match(raw, "^0+$") { return 0 }
+		return 1
+	} except err { return -1 }
 }
 
 func worker_send_profile(db, profile) {
 	profile_id := substring(trim(to_string(worker_get(profile, "id", ""))), 0, 80)
 	endpoint := trim(to_string(worker_get(profile, "endpoint", "")))
 	if profile_id == "" { return {"profile": "", "status": "invalid", "records": 0} }
+	max_queue_age_seconds := worker_int(worker_get(profile, "max_queue_age_seconds", 604800), 604800, 60, 2592000)
+	history_age_seconds := worker_int(worker_get(profile, "history_age_seconds", 604800), 604800, 60, 2592000)
+	max_dead_letters := worker_int(worker_get(profile, "max_dead_letters", 10000), 10000, 10, 50000)
+	worker_expire_queue(db, profile_id, max_queue_age_seconds)
+	worker_bound_history(db, profile_id, max_dead_letters, history_age_seconds)
 	if worker_endpoint_allowed(endpoint) == false {
 		worker_mark_state(db, profile_id, "paused", false, "endpoint must use HTTPS or explicit loopback HTTP")
 		return {"profile": profile_id, "status": "paused", "records": 0}
@@ -237,19 +260,17 @@ func worker_send_profile(db, profile) {
 	batch_limit := worker_int(worker_get(profile, "batch_records", 256), 256, 1, 256)
 	max_attempts := worker_int(worker_get(profile, "max_attempts", 10), 10, 1, 20)
 	timeout_seconds := worker_int(worker_get(profile, "timeout_seconds", 10), 10, 1, 30)
-	max_queue_age_seconds := worker_int(worker_get(profile, "max_queue_age_seconds", 604800), 604800, 60, 2592000)
-	history_age_seconds := worker_int(worker_get(profile, "history_age_seconds", 604800), 604800, 60, 2592000)
-	max_dead_letters := worker_int(worker_get(profile, "max_dead_letters", 10000), 10000, 10, 50000)
-	worker_expire_queue(db, profile_id, max_queue_age_seconds)
-	worker_bound_history(db, profile_id, max_dead_letters, history_age_seconds)
 	rows := worker_due_rows(db, profile_id, batch_limit)
 	if len(rows) == 0 { return {"profile": profile_id, "status": "idle", "records": 0} }
 	mapping_profile := to_string(worker_get(profile, "mapping_profile", "otel.genai.v1"))
 	selected := worker_select_payload(rows, mapping_profile, encoding)
 	delivery_rows := selected["rows"]
+	rejected := selected["rejected"]
+	if len(rejected) > 0 {
+		worker_finish_delivery(db, func() { worker_mark_dead(db, rejected, profile_id, 0, "mapped payload exceeds 512 KiB or record is malformed", "") })
+	}
 	if len(delivery_rows) == 0 {
-		worker_finish_delivery(db, func() { worker_mark_dead(db, [rows[0]], profile_id, 0, "mapped payload exceeds 512 KiB or record is malformed", "") })
-		return {"profile": profile_id, "status": "dead", "records": 1}
+		return {"profile": profile_id, "status": "dead", "records": len(rejected)}
 	}
 	payload := selected["payload"]
 	if encoding == "protobuf" && type(payload) != "bytes" {
@@ -278,17 +299,17 @@ func worker_send_profile(db, profile) {
 			body := to_string(worker_get(response, "_body", worker_get(response, "body", "")))
 			headers := worker_get(response, "_headers", worker_get(response, "headers", {}))
 			if status >= 200 && status < 300 {
-				partial := false
+				rejected_spans := 0
 				if encoding == "protobuf" {
 					response_bytes := worker_get(response, "_body_bytes", bytes([]))
-					partial = watchdog_otlp_protobuf_rejected_spans(response_bytes) != 0
-				} else { try {
-					parsed_body := parse_json(body)
-					partial_success := worker_get(parsed_body, "partialSuccess", {})
-					partial = worker_int(worker_get(partial_success, "rejectedSpans", 0), 0, 0, 1000000) > 0
-				} except err {} }
-				if partial {
-					worker_finish_delivery(db, func() { worker_mark_dead(db, delivery_rows, profile_id, status, "OTLP partial success did not identify rejected records", "") })
+					rejected_spans = watchdog_otlp_protobuf_rejected_spans(response_bytes)
+				} else {
+					rejected_spans = worker_json_rejected_spans(body)
+				}
+				if rejected_spans != 0 {
+					reason := "OTLP partial success did not identify rejected records"
+					if rejected_spans < 0 { reason = "OTLP acknowledgement was malformed" }
+					worker_finish_delivery(db, func() { worker_mark_dead(db, delivery_rows, profile_id, status, reason, "") })
 					return {"profile": profile_id, "status": "dead", "records": len(delivery_rows)}
 				}
 				worker_finish_delivery(db, func() { worker_mark_sent(db, delivery_rows, profile_id, status) })

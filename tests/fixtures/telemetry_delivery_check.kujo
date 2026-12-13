@@ -62,4 +62,20 @@ db_execute(db, "DROP TRIGGER block_backfill", [])
 backfill := watchdog_delivery_backfill(db, "backfill", 2, 1048576, 2)
 assert(backfill["enqueued"] == 2 && backfill["capacity"] == 0, "retry did not fill available capacity")
 
+# An individually unfit record does not displace a fitting pending record.
+first_size := db_query(db, "SELECT LENGTH(CAST(canonical_json AS BLOB)) AS n FROM telemetry_records_v2 WHERE id = 1", [])[0]["n"]
+db_execute(db, "UPDATE telemetry_records_v2 SET canonical_json = ? WHERE id = 2", [repeat("x", first_size + 1)])
+watchdog_delivery_enqueue_batch(db, ["fits"], first["batch_dbid"], 1, first_size)
+watchdog_delivery_enqueue_batch(db, ["fits"], second["batch_dbid"], 1, first_size)
+fitting_pending := db_query(db, "SELECT record_dbid FROM telemetry_export_deliveries WHERE profile_id = 'fits' AND status = 'pending'", [])
+assert(len(fitting_pending) == 1 && fitting_pending[0]["record_dbid"] == 1, "oversized incoming record displaced a fitting entry")
+
+# Backfill must skip permanently unfit records before applying the candidate limit.
+db_execute(db, "UPDATE telemetry_records_v2 SET canonical_json = ? WHERE id = 1", [repeat("x", first_size + 1)])
+db_execute(db, "UPDATE telemetry_records_v2 SET canonical_json = ? WHERE id = 2", ["{}"])
+skipped_large := watchdog_delivery_backfill(db, "skips-oversize", 10, first_size, 1)
+assert(skipped_large["enqueued"] == 1, "oversized first record blocked backfill")
+matched_fill := db_query(db, "SELECT record_dbid FROM telemetry_export_deliveries WHERE profile_id = 'skips-oversize'", [])
+assert(matched_fill[0]["record_dbid"] == 2, "backfill did not advance to a fitting record")
+
 print("telemetry_delivery_check: PASS")
