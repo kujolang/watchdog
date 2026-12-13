@@ -1,16 +1,62 @@
 # Changelog
 
-## [1.2.2] — 2026-10-21
-
-- Refresh checked-in pricing catalog data.
-- Require patched Node.js versions for dashboard and regression tooling.
-- Bound service-readiness checks by monotonic startup deadlines.
-
 All notable changes to Watchdog are documented in this file.
 
 The format follows Keep a Changelog principles and semantic versioning intent.
 
 ## [Unreleased]
+
+## [2.0.0] - 2026-12-13
+
+### Security
+
+- Keep local telemetry private by default with loopback binding and browser
+  origin checks. Production uses distinct API and proxy tokens.
+- Keep gateway credentials out of provider requests. Proxy profile edits
+  require authenticated opt-in, and credential-bearing profiles remain
+  operator-managed. Production rate limits use the TCP peer.
+
+### Fixed
+
+- Keep telemetry records, delivery journals, retention writes, and exporter
+  acknowledgements consistent across failures and concurrent workers.
+- Keep malformed and oversized OTLP records from blocking healthy deliveries.
+  Preserve unknown delivery outcomes when collector acknowledgements are
+  malformed or partial.
+- Validate JSONL replay input before writing. Database conflicts still apply
+  per line. Scope JavaScript spool replay to the endpoint and credential.
+- Publish complete backups and refresh pricing catalogs atomically. Keep the
+  Claude Code hook working from paths with spaces.
+
+### Improved
+
+- Reprice historical estimates in one audited SQLite transaction while
+  preserving provider-reported costs. Use an indexed trace lookup and updated
+  direct-provider and OpenRouter catalogs.
+- Reduce dashboard summary work, preserve Connected Sources observation order,
+  and count workflow transitions once per step pair.
+- Keep partial verification results when the test runner is interrupted.
+
+### Upgrade notes
+
+- Set `WDG_BACKUP_DIR` at startup for a custom backup path previously saved in
+  the dashboard. Backup deletion is scoped to that directory.
+- Proxy profile editing requires `WDG_ALLOW_PROXY_PROFILE_EDITS=true` and API
+  token authentication. Configure credential-bearing profiles in the private
+  operator file. Proxy authorization allowlists apply only to exact GET paths.
+- Set distinct API and proxy tokens in production. A reverse proxy shares
+  Watchdog's production rate-limit bucket per TCP peer. Apply per-client
+  throttling at the edge and preserve the browser-facing Host header.
+- The JavaScript client leaves older spool directories in place. Recover old
+  batches only with their original endpoint and credential context.
+- Configure OTLP media types and framing through the exporter encoding and
+  compression settings.
+
+## [1.2.2] — 2026-10-21
+
+- Refresh checked-in pricing catalog data.
+- Require patched Node.js versions for dashboard and regression tooling.
+- Bound service-readiness checks by monotonic startup deadlines.
 
 ## [1.2.1] - 2026-10-12
 
