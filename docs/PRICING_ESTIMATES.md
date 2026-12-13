@@ -21,11 +21,12 @@ node scripts/refresh_openrouter_pricing_catalog.js
 
 This fetches `https://openrouter.ai/api/v1/models`, applies the checked-in alias overrides from [`config/openrouter_pricing_aliases.json`](../config/openrouter_pricing_aliases.json), and atomically replaces the versioned catalog snapshot. The refresh allows up to 30 seconds and 16 MiB for the response. A failed fetch or validation leaves the previous snapshot available.
 
-The December 7, 2026 snapshot contains 464 models. Relative to the November 29
-snapshot, it adds twenty-three newly advertised routes, removes thirty-four
-routes, and updates forty-nine existing route records. The removed routes include
-AI Chat's `google/gemini-2.5-flash` suggestion; Watchdog now marks that ID
-explicitly `unknown` instead of applying its generic fallback.
+The December 13, 2026 snapshot contains 466 models. Relative to the December 7
+snapshot, it adds sixteen newly advertised routes, removes fourteen routes, and
+updates forty-three existing route records. New routes include GPT-6.3 Astra and
+its batch variant. Removed routes include AI Chat's stale `tencent/hy3`
+suggestion, which remains explicitly `unknown` instead of using a generic
+fallback.
 Route-specific prices are preserved exactly as returned by OpenRouter.
 These are OpenRouter route estimates, not direct-provider prices.
 
@@ -59,6 +60,7 @@ Common `pricing_source` patterns:
 - `deepseek-pricing:2026-09-20:*`
 - `openai-api-pricing:2026-08-23:standard-short-context`
 - `openai-api-pricing:2026-12-07:standard-short-context`
+- `openai-api-pricing:2026-12-13:standard-short-context`
 - `openai-api-pricing:2026-09-27:standard-short-context`
 - `openai-api-pricing:2026-10-04:standard-short-context`
 - `openai-api-pricing:2026-11-22:standard-short-context`
@@ -72,6 +74,7 @@ Common `pricing_source` patterns:
 - `openrouter-public-catalog:2026-11-22`
 - `openrouter-public-catalog:2026-11-29`
 - `openrouter-public-catalog:2026-12-07`
+- `openrouter-public-catalog:2026-12-13`
 - `watchdog-fallback-estimate:v1`
 
 ## Reprice historical records
@@ -133,9 +136,9 @@ Apply the same command with `--apply` once the dry-run output looks correct.
 
 ## Provider catalog coverage
 
-The local provider catalog is intentionally versioned and explicit. As of December 7, 2026 it includes:
+The local provider catalog is intentionally versioned and explicit. As of December 13, 2026 it includes:
 
-- direct OpenAI text-token models used by AI Chat such as `gpt-4.1`, `gpt-4.1-mini`, and `o4-mini`, plus current Codex/API inventory models `gpt-6.2-astra`, `gpt-6.2-sol`, `gpt-6-astra`, `gpt-6.1-sol`, `gpt-6.1-terra`, `gpt-6-sol`, `gpt-6-luna`, `gpt-5.6-sol`, `gpt-5.6-terra`, `gpt-5.6-luna`, `gpt-5.5`, `gpt-5.4`, and `gpt-5.4-mini`; GPT-6.2 Astra uses OpenAI's current $8 input, $40 output, $0.40 cache-read, and $10 30-minute cache-write standard short-context rates, while GPT-6.2 Sol uses $2/$10/$0.10/$2.50. OpenAI's current public table continues to list `gpt-5.6-sol` at $4/$20/$0.40/$5 after the prior promotion ended, and now also lists `gpt-5.6-cyber` at $12.50/$75/$1.25/$15.625; the documented Daybreak Blue and Red aliases inherit those exact bases. Non-public-API `gpt-5.3-codex-spark` remains explicitly `unknown`
+- direct OpenAI text-token models used by AI Chat such as `gpt-4.1`, `gpt-4.1-mini`, and `o4-mini`, plus current Codex/API inventory models `gpt-6.2-astra`, `gpt-6.2-sol`, `gpt-6-astra`, `gpt-6.1-sol`, `gpt-6.1-terra`, `gpt-6-sol`, `gpt-6-luna`, `gpt-5.6-sol`, `gpt-5.6-terra`, `gpt-5.6-luna`, `gpt-5.5`, `gpt-5.4`, and `gpt-5.4-mini`; newly published GPT-6.3 Astra uses OpenAI's current $8 input, $40 output, $0.40 cache-read, and $10 30-minute cache-write standard short-context rates. OpenAI now lists `gpt-5.6-sol` at $5/$30/$0.50/$6.25, and the documented Daybreak Blue alias inherits that basis. GPT-5.6 Cyber and Daybreak Red remain $12.50/$75/$1.25/$15.625. Non-public-API `gpt-5.3-codex-spark` remains explicitly `unknown`
 - direct Anthropic models such as `claude-fable-5.2`, verification-gated `claude-mythos-5`, `claude-mythos-5.1`, and `claude-mythos-5.2`, `claude-sonnet-5`, `claude-sonnet-5.5`, `claude-opus-5.5`, `claude-opus-4.8`, `claude-haiku-5.5`, and `claude-haiku-4.5`; Mythos rows use Anthropic's published API prices and cache rates, official hyphenated API IDs resolve through explicit aliases, and Haiku 5.5 uses the published short-context tier through 100,000 prompt tokens
 - direct Google Gemini models such as `gemini-2.5-pro`, `gemini-2.5-flash`, `gemini-2.5-flash-lite`, `gemini-3.1-flash-lite`, `gemini-3-flash-preview`, `gemini-3.5-flash`, `gemini-3.5-flash-lite`, and `gemini-3.8-flash`; the Gemini 3.8 Flash row records its introductory rate through December 31, 2026
 - direct Moonshot Kimi models such as `kimi-k3`, `kimi-k2.7-code`, `kimi-k2.6`, and `kimi-k2.5`; Kimi K3 includes Moonshot's separately published cache-write rate
@@ -163,15 +166,15 @@ the route explicitly `unknown` instead of applying the older rate to new telemet
 
 The current AI Chat Ollama Cloud inventory retains exact published coverage for
 `kimi-k3:cloud`, `gpt-oss:120b`, `gpt-oss:20b`, `gemma4:31b`,
-`nemotron-3-ultra`, and `nemotron-3-super`. The December 7 public pricing table
+`nemotron-3-ultra`, and `nemotron-3-super`. The December 13 public pricing table
 no longer lists `mistral-large-3:675b`, `nemotron-3-nano:30b`, or
 `qwen3.5:397b`, so those consumer suggestions are explicit `unknown` values for
 new telemetry rather than stale catalog estimates.
 
 Nous Portal's current public model catalog and recommendation endpoint provide
-explicit zero token rates for `upstage/solar-mini-4-5:free` and
-`stealth/tinsel-alpha`. Watchdog records those as zero-rate catalog entries with
-dated Nous provenance. All five routes in AI Chat's older checked-in Hermes
+an explicit zero token rate for `upstage/solar-mini-4-5:free`. Watchdog records
+that as a zero-rate catalog entry with dated Nous provenance. The previously
+listed `stealth/tinsel-alpha` route is now explicit `unknown`. All five routes in AI Chat's older checked-in Hermes
 snapshot are absent from the current public catalog, including the previously
 priced `upstage/solar-mini4:free` and `stepfun/step-3.7-flash:free`; they are now
 explicit `unknown` values rather than inheriting stale free labels. The former

@@ -45,8 +45,12 @@ assert(providerCatalog.models['gpt-6.1-terra'].output_rate_per_million === 5, 'G
 assert(providerCatalog.models['gpt-6.2-astra'].input_rate_per_million === 8, 'GPT-6.2 Astra pricing should come from OpenAI');
 assert(providerCatalog.models['gpt-6.2-astra'].cache_write_input_rate_per_million === 10, 'GPT-6.2 Astra cache-write pricing should come from OpenAI');
 assert(providerCatalog.models['gpt-6.2-sol'].cached_input_rate_per_million === 0.1, 'GPT-6.2 Sol cached-input pricing should come from OpenAI');
+assert(providerCatalog.models['gpt-6.3-astra'].input_rate_per_million === 8, 'GPT-6.3 Astra pricing should come from OpenAI');
+assert(providerCatalog.models['gpt-6.3-astra'].cache_write_input_rate_per_million === 10, 'GPT-6.3 Astra cache-write pricing should come from OpenAI');
 assert(providerCatalog.models['gpt-6-luna'].output_rate_per_million === 0.5, 'GPT-6 Luna output pricing should come from OpenAI');
-assert(providerCatalog.models['gpt-5.6-sol'].cache_write_input_rate_per_million === 5, 'Current GPT-5.6 Sol cache-write pricing should come from OpenAI');
+assert(providerCatalog.models['gpt-5.6-sol'].input_rate_per_million === 5, 'Current GPT-5.6 Sol input pricing should come from OpenAI');
+assert(providerCatalog.models['gpt-5.6-sol'].output_rate_per_million === 30, 'Current GPT-5.6 Sol output pricing should come from OpenAI');
+assert(providerCatalog.models['gpt-5.6-sol'].cache_write_input_rate_per_million === 6.25, 'Current GPT-5.6 Sol cache-write pricing should come from OpenAI');
 assert(providerCatalog.models['gpt-daybreak-blue-latest'].priced_model === 'gpt-5.6-sol', 'Daybreak Blue should use its documented GPT-5.6 Sol alias basis');
 assert(providerCatalog.models['gpt-5.6-cyber'].output_rate_per_million === 75, 'GPT-5.6 Cyber pricing should come from OpenAI');
 assert(providerCatalog.models['gpt-daybreak-red-latest'].priced_model === 'gpt-5.6-cyber', 'Daybreak Red should use its documented GPT-5.6 Cyber alias basis');
@@ -69,6 +73,7 @@ assert(providerCatalog.models['deepseek-chat'].priced_model === 'deepseek-flash'
 assert(providerCatalog.models['deepseek-v4.1-flash'].cached_input_rate_per_million === 0.006, 'DeepSeek V4.1 Flash should preserve current cache-hit pricing');
 assert(providerCatalog.models['grok-4.6'].cached_input_rate_per_million === 0.5, 'Active xAI OAuth inventory should use public xAI direct-API equivalent pricing');
 assert(providerCatalog.models['tencent/hy3:free'].has_pricing === false, 'Removed OpenRouter suggestions should become explicit unknowns instead of generic paid fallbacks');
+assert(providerCatalog.models['tencent/hy3'].has_pricing === false, 'Removed paid OpenRouter suggestions should become explicit unknowns instead of generic fallback estimates');
 assert(providerCatalog.models['anthropic/claude-opus-4.8-fast'].has_pricing === false, 'Removed OpenRouter fast routes should remain explicit unknowns rather than borrowing direct-provider pricing');
 assert(providerCatalog.models['nvidia/nemotron-3-super-120b-a12b:free'].has_pricing === false, 'Removed OpenRouter free routes should remain explicit unknowns rather than borrowing paid-route pricing');
 assert(providerCatalog.models['gpt-reserve'].has_pricing === false, 'Codex inventory models without public API rates should remain explicit unknowns');
@@ -79,8 +84,8 @@ assert(providerCatalog.models['google/gemini-2.5-flash'].has_pricing === false, 
 assert(providerCatalog.models['stealth/ox-alpha'].has_pricing === false, 'Unconfirmed Hermes free suggestions should become explicit unknowns instead of invented zero prices');
 assert(providerCatalog.models['stealth/missingno'].has_pricing === false, 'Hermes-only models without a public token rate should be explicit unknowns');
 assert(providerCatalog.models['stepfun/step-3.7-flash:free'].has_pricing === false, 'Removed Nous free models should become explicit unknowns');
-assert(providerCatalog.models['stealth/tinsel-alpha'].has_pricing === true, 'Current Nous free models with public zero token rates should be catalog priced');
-assert(providerCatalog.models['stealth/tinsel-alpha'].pricing_source === 'nous-public-catalog:2026-12-07:zero-token-rate', 'Nous zero-rate pricing should retain dated public provenance');
+assert(providerCatalog.models['stealth/tinsel-alpha'].has_pricing === false, 'Models removed from the Nous public catalog should stop using stale zero rates');
+assert(providerCatalog.models['stealth/tinsel-alpha'].pricing_source === 'nous-public-catalog:2026-12-13:not-listed-in-current-catalog', 'Removed Nous models should retain dated unknown provenance');
 assert(providerCatalog.models['upstage/solar-mini-4-5:free'].has_pricing === true, 'Current Nous local free models should be catalog priced');
 assert(providerCatalog.models['meituan/longcat-2.5:free'].has_pricing === false, 'Nous routes removed from the current public catalog should stop using stale zero rates');
 assert(providerCatalog.models['qwen/qwen4-max:free'].has_pricing === false, 'Nous routes removed from current recommendations should stop using stale zero rates');

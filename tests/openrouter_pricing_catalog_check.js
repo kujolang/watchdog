@@ -60,6 +60,13 @@ assert.equal(sol62.cached_input_rate_per_million, 0.1);
 assert.equal(sol62.cache_write_input_rate_per_million, 2.5);
 assert.equal(sol62.output_rate_per_million, 10);
 
+const astra63 = resolvePricing('openai/gpt-6.3-astra', { providerCatalog, openrouterCatalog });
+assert.equal(astra63.pricing_kind, 'catalog');
+assert.equal(astra63.input_rate_per_million, 8);
+assert.equal(astra63.cached_input_rate_per_million, 0.4);
+assert.equal(astra63.cache_write_input_rate_per_million, 10);
+assert.equal(astra63.output_rate_per_million, 40);
+
 const opus5 = resolvePricing('anthropic/claude-opus-5', { providerCatalog, openrouterCatalog });
 assert.equal(opus5.pricing_kind, 'catalog');
 assert.equal(opus5.input_rate_per_million, 5);
@@ -86,9 +93,9 @@ assert.equal(daybreakRed.input_rate_per_million, 12.5);
 assert.equal(daybreakRed.output_rate_per_million, 75);
 
 const glm52 = resolvePricing('z-ai/glm-5.2', { providerCatalog, openrouterCatalog });
-assert.equal(glm52.input_rate_per_million, 0.007);
-assert.equal(glm52.output_rate_per_million, 5.8);
-assert.equal(glm52.cached_input_rate_per_million, 0.006);
+assert.equal(glm52.input_rate_per_million, 0.62);
+assert.equal(glm52.output_rate_per_million, 2.42);
+assert.equal(glm52.cached_input_rate_per_million, 0.14);
 
 const alias = resolvePricing('~anthropic/claude-haiku-latest', { providerCatalog, openrouterCatalog });
 assert.equal(alias.pricing_kind, 'catalog');
@@ -111,8 +118,8 @@ assert.equal(codexModel.output_rate_per_million, 12);
 
 const daybreakAlias = resolvePricing('gpt-daybreak-blue-latest', { providerCatalog, openrouterCatalog });
 assert.equal(daybreakAlias.priced_model, 'gpt-5.6-sol');
-assert.equal(daybreakAlias.input_rate_per_million, 4);
-assert.equal(daybreakAlias.output_rate_per_million, 20);
+assert.equal(daybreakAlias.input_rate_per_million, 5);
+assert.equal(daybreakAlias.output_rate_per_million, 30);
 
 const grok46 = resolvePricing('grok-4.6', { providerCatalog, openrouterCatalog });
 assert.equal(grok46.pricing_kind, 'catalog');
@@ -226,6 +233,10 @@ const retiredOpenRouterFree = resolvePricing('nvidia/nemotron-3-super-120b-a12b:
 assert.equal(retiredOpenRouterFree.pricing_kind, 'unknown');
 assert.match(retiredOpenRouterFree.pricing_source, /not-listed-in-current-catalog$/);
 
+const retiredTencentHy3 = resolvePricing('tencent/hy3', { providerCatalog, openrouterCatalog });
+assert.equal(retiredTencentHy3.pricing_kind, 'unknown');
+assert.match(retiredTencentHy3.pricing_source, /^openrouter-public-catalog:2026-12-13:not-listed-in-current-catalog$/);
+
 for (const retiredXiaomiModel of ['xiaomi/mimo-v2.5', 'xiaomi/mimo-v2.5-pro']) {
 	const retiredXiaomi = resolvePricing(retiredXiaomiModel, { providerCatalog, openrouterCatalog });
 	assert.equal(retiredXiaomi.pricing_kind, 'unknown');
@@ -248,13 +259,17 @@ assert.equal(hermesTencent.input_rate_per_million, 0);
 assert.equal(hermesTencent.output_rate_per_million, 0);
 assert.match(hermesTencent.pricing_source, /^nous-public-catalog:2026-12-07:/);
 
-for (const currentNousModel of ['stealth/tinsel-alpha', 'upstage/solar-mini-4-5:free']) {
+for (const currentNousModel of ['upstage/solar-mini-4-5:free']) {
 	const currentNous = resolvePricing(currentNousModel, { providerCatalog, openrouterCatalog });
 	assert.equal(currentNous.pricing_kind, 'catalog');
 	assert.equal(currentNous.input_rate_per_million, 0);
 	assert.equal(currentNous.output_rate_per_million, 0);
 	assert.match(currentNous.pricing_source, /^nous-public-catalog:2026-12-07:zero-token-rate$/);
 }
+
+const retiredNousTinsel = resolvePricing('stealth/tinsel-alpha', { providerCatalog, openrouterCatalog });
+assert.equal(retiredNousTinsel.pricing_kind, 'unknown');
+assert.match(retiredNousTinsel.pricing_source, /^nous-public-catalog:2026-12-13:not-listed-in-current-catalog$/);
 
 for (const retiredNousModel of ['meituan/longcat-2.5:free', 'qwen/qwen4-max:free']) {
 	const retiredNous = resolvePricing(retiredNousModel, { providerCatalog, openrouterCatalog });

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "catalog_id": "watchdog-provider-catalog:2026-12-07",
+  "catalog_id": "watchdog-provider-catalog:2026-12-13",
   "models": {
     "gpt-4.1": {
       "model_id": "gpt-4.1",
@@ -122,6 +122,16 @@
       "cached_input_rate_per_million": 0.1,
       "cache_write_input_rate_per_million": 2.5
     },
+    "gpt-6.3-astra": {
+      "model_id": "gpt-6.3-astra",
+      "priced_model": "gpt-6.3-astra",
+      "has_pricing": true,
+      "pricing_source": "openai-api-pricing:2026-12-13:standard-short-context",
+      "input_rate_per_million": 8.0,
+      "output_rate_per_million": 40.0,
+      "cached_input_rate_per_million": 0.4,
+      "cache_write_input_rate_per_million": 10.0
+    },
     "gpt-6-luna": {
       "model_id": "gpt-6-luna",
       "priced_model": "gpt-6-luna",
@@ -136,11 +146,11 @@
       "model_id": "gpt-5.6-sol",
       "priced_model": "gpt-5.6-sol",
       "has_pricing": true,
-      "pricing_source": "openai-api-pricing:2026-12-07:standard-short-context",
-      "input_rate_per_million": 4.0,
-      "output_rate_per_million": 20.0,
-      "cached_input_rate_per_million": 0.4,
-      "cache_write_input_rate_per_million": 5.0
+      "pricing_source": "openai-api-pricing:2026-12-13:standard-short-context",
+      "input_rate_per_million": 5.0,
+      "output_rate_per_million": 30.0,
+      "cached_input_rate_per_million": 0.5,
+      "cache_write_input_rate_per_million": 6.25
     },
     "gpt-5.6-terra": {
       "model_id": "gpt-5.6-terra",
@@ -206,11 +216,11 @@
       "model_id": "gpt-daybreak-blue-latest",
       "priced_model": "gpt-5.6-sol",
       "has_pricing": true,
-      "pricing_source": "openai-api-pricing:2026-12-07#documented-gpt-5.6-sol-alias",
-      "input_rate_per_million": 4.0,
-      "output_rate_per_million": 20.0,
-      "cached_input_rate_per_million": 0.4,
-      "cache_write_input_rate_per_million": 5.0
+      "pricing_source": "openai-api-pricing:2026-12-13#documented-gpt-5.6-sol-alias",
+      "input_rate_per_million": 5.0,
+      "output_rate_per_million": 30.0,
+      "cached_input_rate_per_million": 0.5,
+      "cache_write_input_rate_per_million": 6.25
     },
     "gpt-daybreak-red-latest": {
       "model_id": "gpt-daybreak-red-latest",
@@ -722,6 +732,16 @@
       "cached_input_rate_per_million": 0.0,
       "cache_write_input_rate_per_million": 0.0
     },
+    "tencent/hy3": {
+      "model_id": "tencent/hy3",
+      "priced_model": "tencent/hy3",
+      "has_pricing": false,
+      "pricing_source": "openrouter-public-catalog:2026-12-13:not-listed-in-current-catalog",
+      "input_rate_per_million": 0.0,
+      "output_rate_per_million": 0.0,
+      "cached_input_rate_per_million": 0.0,
+      "cache_write_input_rate_per_million": 0.0
+    },
     "xiaomi/mimo-v2.5": {
       "model_id": "xiaomi/mimo-v2.5",
       "priced_model": "xiaomi/mimo-v2.5",
@@ -875,8 +895,8 @@
     "stealth/tinsel-alpha": {
       "model_id": "stealth/tinsel-alpha",
       "priced_model": "stealth/tinsel-alpha",
-      "has_pricing": true,
-      "pricing_source": "nous-public-catalog:2026-12-07:zero-token-rate",
+      "has_pricing": false,
+      "pricing_source": "nous-public-catalog:2026-12-13:not-listed-in-current-catalog",
       "input_rate_per_million": 0.0,
       "output_rate_per_million": 0.0,
       "cached_input_rate_per_million": 0.0,
