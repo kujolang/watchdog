@@ -141,20 +141,20 @@ assert.match(codexAutoReview.pricing_source, /not-listed-on-public-pricing-page$
 
 const deepSeekChat = resolvePricing('deepseek-chat', { providerCatalog, openrouterCatalog });
 assert.equal(deepSeekChat.pricing_kind, 'catalog');
-assert.equal(deepSeekChat.priced_model, 'deepseek-flash');
-assert.match(deepSeekChat.pricing_source, /^deepseek-pricing:2026-09-20#deprecated-alias/);
+assert.equal(deepSeekChat.priced_model, 'deepseek-v4.1-flash-1214');
+assert.match(deepSeekChat.pricing_source, /^deepseek-pricing:2026-12-20#deprecated-alias/);
 assert.equal(deepSeekChat.input_rate_per_million, 0.3);
 assert.equal(deepSeekChat.cached_input_rate_per_million, 0.006);
 assert.equal(deepSeekChat.output_rate_per_million, 1.2);
 
 const deepSeekReasoner = resolvePricing('deepseek-reasoner', { providerCatalog, openrouterCatalog });
-assert.equal(deepSeekReasoner.priced_model, 'deepseek-flash');
+assert.equal(deepSeekReasoner.priced_model, 'deepseek-v4.1-flash-1214');
 assert.equal(deepSeekReasoner.input_rate_per_million, 0.3);
 assert.equal(deepSeekReasoner.cached_input_rate_per_million, 0.006);
 assert.equal(deepSeekReasoner.output_rate_per_million, 1.2);
 
 const deepSeekCurrent = resolvePricing('deepseek-v4.1-flash', { providerCatalog, openrouterCatalog });
-assert.equal(deepSeekCurrent.priced_model, 'deepseek-flash');
+assert.equal(deepSeekCurrent.priced_model, 'deepseek-v4.1-flash-1214');
 assert.equal(deepSeekCurrent.input_rate_per_million, 0.3);
 assert.equal(deepSeekCurrent.cached_input_rate_per_million, 0.006);
 assert.equal(deepSeekCurrent.output_rate_per_million, 1.2);
@@ -214,7 +214,7 @@ assert.equal(unpricedAudio.pricing_source, 'openai-api-pricing:2026-07-19#audio-
 
 const unpricedDeepSeek = resolvePricing('deepseek-v3.1-pro', { providerCatalog, openrouterCatalog });
 assert.equal(unpricedDeepSeek.pricing_kind, 'unknown');
-assert.equal(unpricedDeepSeek.pricing_source, 'deepseek-pricing:2026-07-19:not-listed-on-current-public-pricing-page');
+assert.equal(unpricedDeepSeek.pricing_source, 'deepseek-pricing:2026-12-20:not-listed-on-current-public-pricing-page');
 
 const fallback = resolvePricing('unknown/provider-model', { providerCatalog, openrouterCatalog });
 assert.equal(fallback.pricing_kind, 'fallback');
@@ -257,19 +257,19 @@ const hermesTencent = resolvePricing('tencent/hy4-flash:free', { providerCatalog
 assert.equal(hermesTencent.pricing_kind, 'unknown');
 assert.equal(hermesTencent.input_rate_per_million, 0);
 assert.equal(hermesTencent.output_rate_per_million, 0);
-assert.match(hermesTencent.pricing_source, /^nous-public-catalog:2026-12-07:/);
+assert.match(hermesTencent.pricing_source, /^nous-public-catalog:2026-12-20:/);
 
 for (const currentNousModel of ['upstage/solar-mini-4-5:free']) {
 	const currentNous = resolvePricing(currentNousModel, { providerCatalog, openrouterCatalog });
 	assert.equal(currentNous.pricing_kind, 'catalog');
 	assert.equal(currentNous.input_rate_per_million, 0);
 	assert.equal(currentNous.output_rate_per_million, 0);
-	assert.match(currentNous.pricing_source, /^nous-public-catalog:2026-12-07:zero-token-rate$/);
+	assert.match(currentNous.pricing_source, /^nous-public-catalog:2026-12-20:zero-token-rate$/);
 }
 
 const retiredNousTinsel = resolvePricing('stealth/tinsel-alpha', { providerCatalog, openrouterCatalog });
 assert.equal(retiredNousTinsel.pricing_kind, 'unknown');
-assert.match(retiredNousTinsel.pricing_source, /^nous-public-catalog:2026-12-13:not-listed-in-current-catalog$/);
+assert.match(retiredNousTinsel.pricing_source, /^nous-public-catalog:2026-12-20:not-listed-in-current-catalog$/);
 
 for (const retiredNousModel of ['meituan/longcat-2.5:free', 'qwen/qwen4-max:free']) {
 	const retiredNous = resolvePricing(retiredNousModel, { providerCatalog, openrouterCatalog });

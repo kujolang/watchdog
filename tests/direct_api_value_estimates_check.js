@@ -68,13 +68,15 @@ assert(providerCatalog.models['gemini-3.5-flash'].output_rate_per_million === 9,
 assert(providerCatalog.models['gemini-3.5-flash-lite'].cached_input_rate_per_million === 0.03, 'Current Gemini 3.5 Flash-Lite cache pricing should come from Google');
 assert(providerCatalog.models['deepseek-v3.1-pro'].has_pricing === false, 'Direct DeepSeek models without current public rates should stay explicitly unknown');
 assert(providerCatalog.models['deepseek-v4-pro'].input_rate_per_million === 1.32, 'DeepSeek V4 Pro cache-miss input pricing should use the current peak rate');
-assert(providerCatalog.models['deepseek-v4-pro'].pricing_source === 'deepseek-pricing:2026-09-20:peak-rate', 'DeepSeek V4 Pro provenance should identify the current public pricing tier');
-assert(providerCatalog.models['deepseek-chat'].priced_model === 'deepseek-flash', 'Deprecated DeepSeek aliases should resolve to their current documented pricing basis');
+assert(providerCatalog.models['deepseek-v4-pro'].pricing_source === 'deepseek-pricing:2026-12-20:peak-rate', 'DeepSeek V4 Pro provenance should identify the current public pricing tier');
+assert(providerCatalog.models['deepseek-chat'].priced_model === 'deepseek-v4.1-flash-1214', 'Deprecated DeepSeek aliases should identify the current served model version');
 assert(providerCatalog.models['deepseek-v4.1-flash'].cached_input_rate_per_million === 0.006, 'DeepSeek V4.1 Flash should preserve current cache-hit pricing');
+assert(providerCatalog.models['deepseek-v4.1-flash-1214'].output_rate_per_million === 1.2, 'Exact DeepSeek V4.1 Flash version IDs should use current peak pricing');
 assert(providerCatalog.models['grok-4.6'].cached_input_rate_per_million === 0.5, 'Active xAI OAuth inventory should use public xAI direct-API equivalent pricing');
 assert(providerCatalog.models['tencent/hy3:free'].has_pricing === false, 'Removed OpenRouter suggestions should become explicit unknowns instead of generic paid fallbacks');
 assert(providerCatalog.models['tencent/hy3'].has_pricing === false, 'Removed paid OpenRouter suggestions should become explicit unknowns instead of generic fallback estimates');
 assert(providerCatalog.models['anthropic/claude-opus-4.8-fast'].has_pricing === false, 'Removed OpenRouter fast routes should remain explicit unknowns rather than borrowing direct-provider pricing');
+assert(providerCatalog.models['anthropic/claude-3.7-sonnet'].has_pricing === false, 'Removed legacy OpenRouter suggestions should remain explicit unknowns rather than using generic fallback pricing');
 assert(providerCatalog.models['nvidia/nemotron-3-super-120b-a12b:free'].has_pricing === false, 'Removed OpenRouter free routes should remain explicit unknowns rather than borrowing paid-route pricing');
 assert(providerCatalog.models['gpt-reserve'].has_pricing === false, 'Codex inventory models without public API rates should remain explicit unknowns');
 assert(providerCatalog.models['codex-auto-review'].has_pricing === false, 'Non-public Codex cache identifiers should remain explicit unknowns');
@@ -85,7 +87,7 @@ assert(providerCatalog.models['stealth/ox-alpha'].has_pricing === false, 'Unconf
 assert(providerCatalog.models['stealth/missingno'].has_pricing === false, 'Hermes-only models without a public token rate should be explicit unknowns');
 assert(providerCatalog.models['stepfun/step-3.7-flash:free'].has_pricing === false, 'Removed Nous free models should become explicit unknowns');
 assert(providerCatalog.models['stealth/tinsel-alpha'].has_pricing === false, 'Models removed from the Nous public catalog should stop using stale zero rates');
-assert(providerCatalog.models['stealth/tinsel-alpha'].pricing_source === 'nous-public-catalog:2026-12-13:not-listed-in-current-catalog', 'Removed Nous models should retain dated unknown provenance');
+assert(providerCatalog.models['stealth/tinsel-alpha'].pricing_source === 'nous-public-catalog:2026-12-20:not-listed-in-current-catalog', 'Removed Nous models should retain dated unknown provenance');
 assert(providerCatalog.models['upstage/solar-mini-4-5:free'].has_pricing === true, 'Current Nous local free models should be catalog priced');
 assert(providerCatalog.models['meituan/longcat-2.5:free'].has_pricing === false, 'Nous routes removed from the current public catalog should stop using stale zero rates');
 assert(providerCatalog.models['qwen/qwen4-max:free'].has_pricing === false, 'Nous routes removed from current recommendations should stop using stale zero rates');
@@ -104,7 +106,7 @@ assert(providerCatalog.models['glm-5.4'].output_rate_per_million === 4.4, 'GLM 5
 assert(providerCatalog.models['ollama-cloud/gemma4'].cached_input_rate_per_million === 0.05, 'Ollama Cloud Gemma 4 should use Ollama public cache pricing');
 assert(providerCatalog.aliases['ollama-cloud/nemotron-3-nano:30b'].target_model_id === 'ollama-cloud/nemotron-3-nano', 'Ollama model variants should resolve to their published cloud rate');
 assert(providerCatalog.models['ollama-cloud/qwen3.5:397b'].has_pricing === false, 'Ollama Cloud models absent from the current public pricing table should be explicit unknowns');
-assert(providerCatalog.aliases['ollama-cloud/qwen3.5:397b'].pricing_source === 'ollama-cloud-pricing:2026-11-29:not-listed-in-current-table', 'Removed Ollama Cloud prices should retain dated unknown provenance');
+assert(providerCatalog.aliases['ollama-cloud/qwen3.5:397b'].pricing_source === 'ollama-cloud-pricing:2026-12-20:not-listed-in-current-table', 'Removed Ollama Cloud prices should retain dated unknown provenance');
 assert(catalog.catalog_id === 'openrouter-public-catalog:' + new Date(catalog.refreshed_at).toISOString().slice(0, 10), 'Catalog snapshot should be versioned with the UTC refresh date');
 assert(catalog.models['openai/gpt-5.4'].input_rate_per_million === 2.5, 'GPT-5.4 prompt pricing should come from the catalog');
 assert(catalog.models['anthropic/claude-sonnet-5'].cache_write_input_rate_per_million === 2.5, 'Claude Sonnet 5 cache write pricing should come from the catalog');

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "catalog_id": "watchdog-provider-catalog:2026-12-13",
+  "catalog_id": "watchdog-provider-catalog:2026-12-20",
   "models": {
     "gpt-4.1": {
       "model_id": "gpt-4.1",
@@ -576,7 +576,7 @@
       "model_id": "deepseek-v3.1-pro",
       "priced_model": "deepseek-v3.1-pro",
       "has_pricing": false,
-      "pricing_source": "deepseek-pricing:2026-07-19:not-listed-on-current-public-pricing-page",
+      "pricing_source": "deepseek-pricing:2026-12-20:not-listed-on-current-public-pricing-page",
       "input_rate_per_million": 0.0,
       "output_rate_per_million": 0.0,
       "cached_input_rate_per_million": 0.0,
@@ -586,7 +586,7 @@
       "model_id": "deepseek-v3.1-flash",
       "priced_model": "deepseek-v3.1-flash",
       "has_pricing": false,
-      "pricing_source": "deepseek-pricing:2026-07-19:not-listed-on-current-public-pricing-page",
+      "pricing_source": "deepseek-pricing:2026-12-20:not-listed-on-current-public-pricing-page",
       "input_rate_per_million": 0.0,
       "output_rate_per_million": 0.0,
       "cached_input_rate_per_million": 0.0,
@@ -594,9 +594,9 @@
     },
     "deepseek-chat": {
       "model_id": "deepseek-chat",
-      "priced_model": "deepseek-flash",
+      "priced_model": "deepseek-v4.1-flash-1214",
       "has_pricing": true,
-      "pricing_source": "deepseek-pricing:2026-09-20#deprecated-alias-to-v4.1-flash-peak-rate",
+      "pricing_source": "deepseek-pricing:2026-12-20#deprecated-alias-to-v4.1-flash-1214-peak-rate",
       "input_rate_per_million": 0.3,
       "output_rate_per_million": 1.2,
       "cached_input_rate_per_million": 0.006,
@@ -604,9 +604,9 @@
     },
     "deepseek-reasoner": {
       "model_id": "deepseek-reasoner",
-      "priced_model": "deepseek-flash",
+      "priced_model": "deepseek-v4.1-flash-1214",
       "has_pricing": true,
-      "pricing_source": "deepseek-pricing:2026-09-20#deprecated-alias-to-v4.1-flash-peak-rate",
+      "pricing_source": "deepseek-pricing:2026-12-20#deprecated-alias-to-v4.1-flash-1214-peak-rate",
       "input_rate_per_million": 0.3,
       "output_rate_per_million": 1.2,
       "cached_input_rate_per_million": 0.006,
@@ -614,9 +614,9 @@
     },
     "deepseek-v4-flash": {
       "model_id": "deepseek-v4-flash",
-      "priced_model": "deepseek-flash",
+      "priced_model": "deepseek-v4.1-flash-1214",
       "has_pricing": true,
-      "pricing_source": "deepseek-pricing:2026-09-20#legacy-alias-to-v4.1-flash-peak-rate",
+      "pricing_source": "deepseek-pricing:2026-12-20#legacy-alias-to-v4.1-flash-1214-peak-rate",
       "input_rate_per_million": 0.3,
       "output_rate_per_million": 1.2,
       "cached_input_rate_per_million": 0.006,
@@ -624,9 +624,9 @@
     },
     "deepseek-flash": {
       "model_id": "deepseek-flash",
-      "priced_model": "deepseek-flash",
+      "priced_model": "deepseek-v4.1-flash-1214",
       "has_pricing": true,
-      "pricing_source": "deepseek-pricing:2026-09-20:v4.1-flash-peak-rate",
+      "pricing_source": "deepseek-pricing:2026-12-20:v4.1-flash-1214-peak-rate",
       "input_rate_per_million": 0.3,
       "output_rate_per_million": 1.2,
       "cached_input_rate_per_million": 0.006,
@@ -634,9 +634,19 @@
     },
     "deepseek-v4.1-flash": {
       "model_id": "deepseek-v4.1-flash",
-      "priced_model": "deepseek-flash",
+      "priced_model": "deepseek-v4.1-flash-1214",
       "has_pricing": true,
-      "pricing_source": "deepseek-pricing:2026-09-20:v4.1-flash-peak-rate",
+      "pricing_source": "deepseek-pricing:2026-12-20:v4.1-flash-1214-peak-rate",
+      "input_rate_per_million": 0.3,
+      "output_rate_per_million": 1.2,
+      "cached_input_rate_per_million": 0.006,
+      "cache_write_input_rate_per_million": 0.0
+    },
+    "deepseek-v4.1-flash-1214": {
+      "model_id": "deepseek-v4.1-flash-1214",
+      "priced_model": "deepseek-v4.1-flash-1214",
+      "has_pricing": true,
+      "pricing_source": "deepseek-pricing:2026-12-20:peak-rate",
       "input_rate_per_million": 0.3,
       "output_rate_per_million": 1.2,
       "cached_input_rate_per_million": 0.006,
@@ -646,7 +656,7 @@
       "model_id": "deepseek-v4-pro",
       "priced_model": "deepseek-v4-pro",
       "has_pricing": true,
-      "pricing_source": "deepseek-pricing:2026-09-20:peak-rate",
+      "pricing_source": "deepseek-pricing:2026-12-20:peak-rate",
       "input_rate_per_million": 1.32,
       "output_rate_per_million": 3.96,
       "cached_input_rate_per_million": 0.044,
@@ -792,6 +802,16 @@
       "cached_input_rate_per_million": 0.0,
       "cache_write_input_rate_per_million": 0.0
     },
+    "anthropic/claude-3.7-sonnet": {
+      "model_id": "anthropic/claude-3.7-sonnet",
+      "priced_model": "anthropic/claude-3.7-sonnet",
+      "has_pricing": false,
+      "pricing_source": "openrouter-public-catalog:2026-12-20:not-listed-in-current-catalog",
+      "input_rate_per_million": 0.0,
+      "output_rate_per_million": 0.0,
+      "cached_input_rate_per_million": 0.0,
+      "cache_write_input_rate_per_million": 0.0
+    },
     "openrouter/owl-alpha": {
       "model_id": "openrouter/owl-alpha",
       "priced_model": "openrouter/owl-alpha",
@@ -836,7 +856,7 @@
       "model_id": "stepfun/step-3.7-flash:free",
       "priced_model": "stepfun/step-3.7-flash:free",
       "has_pricing": false,
-      "pricing_source": "nous-public-catalog:2026-12-07:not-listed-in-current-catalog",
+      "pricing_source": "nous-public-catalog:2026-12-20:not-listed-in-current-catalog",
       "input_rate_per_million": 0.0,
       "output_rate_per_million": 0.0,
       "cached_input_rate_per_million": 0.0,
@@ -846,7 +866,7 @@
       "model_id": "upstage/solar-mini4:free",
       "priced_model": "upstage/solar-mini4:free",
       "has_pricing": false,
-      "pricing_source": "nous-public-catalog:2026-12-07:not-listed-in-current-catalog",
+      "pricing_source": "nous-public-catalog:2026-12-20:not-listed-in-current-catalog",
       "input_rate_per_million": 0.0,
       "output_rate_per_million": 0.0,
       "cached_input_rate_per_million": 0.0,
@@ -856,7 +876,7 @@
       "model_id": "meituan/longcat-2.5:free",
       "priced_model": "meituan/longcat-2.5:free",
       "has_pricing": false,
-      "pricing_source": "nous-public-catalog:2026-12-07:not-listed-in-current-catalog",
+      "pricing_source": "nous-public-catalog:2026-12-20:not-listed-in-current-catalog",
       "input_rate_per_million": 0.0,
       "output_rate_per_million": 0.0,
       "cached_input_rate_per_million": 0.0,
@@ -866,7 +886,7 @@
       "model_id": "qwen/qwen4-max:free",
       "priced_model": "qwen/qwen4-max:free",
       "has_pricing": false,
-      "pricing_source": "nous-recommended-models:2026-12-07:not-listed-in-current-catalog",
+      "pricing_source": "nous-recommended-models:2026-12-20:not-listed-in-current-catalog",
       "input_rate_per_million": 0.0,
       "output_rate_per_million": 0.0,
       "cached_input_rate_per_million": 0.0,
@@ -876,7 +896,7 @@
       "model_id": "tencent/hy4-flash:free",
       "priced_model": "tencent/hy4-flash:free",
       "has_pricing": false,
-      "pricing_source": "nous-public-catalog:2026-12-07:not-listed-in-current-catalog",
+      "pricing_source": "nous-public-catalog:2026-12-20:not-listed-in-current-catalog",
       "input_rate_per_million": 0.0,
       "output_rate_per_million": 0.0,
       "cached_input_rate_per_million": 0.0,
@@ -886,7 +906,7 @@
       "model_id": "upstage/solar-mini-4-5:free",
       "priced_model": "upstage/solar-mini-4-5:free",
       "has_pricing": true,
-      "pricing_source": "nous-public-catalog:2026-12-07:zero-token-rate",
+      "pricing_source": "nous-public-catalog:2026-12-20:zero-token-rate",
       "input_rate_per_million": 0.0,
       "output_rate_per_million": 0.0,
       "cached_input_rate_per_million": 0.0,
@@ -896,7 +916,7 @@
       "model_id": "stealth/tinsel-alpha",
       "priced_model": "stealth/tinsel-alpha",
       "has_pricing": false,
-      "pricing_source": "nous-public-catalog:2026-12-13:not-listed-in-current-catalog",
+      "pricing_source": "nous-public-catalog:2026-12-20:not-listed-in-current-catalog",
       "input_rate_per_million": 0.0,
       "output_rate_per_million": 0.0,
       "cached_input_rate_per_million": 0.0,
@@ -906,7 +926,7 @@
       "model_id": "reflection/beam-1.0-501b-a23b:free",
       "priced_model": "reflection/beam-1.0-501b-a23b:free",
       "has_pricing": false,
-      "pricing_source": "nous-public-catalog:2026-12-07:not-listed-in-current-catalog",
+      "pricing_source": "nous-public-catalog:2026-12-20:not-listed-in-current-catalog",
       "input_rate_per_million": 0.0,
       "output_rate_per_million": 0.0,
       "cached_input_rate_per_million": 0.0,
@@ -916,7 +936,7 @@
       "model_id": "stealth/crouton-alpha",
       "priced_model": "stealth/crouton-alpha",
       "has_pricing": false,
-      "pricing_source": "nous-public-catalog:2026-12-07:not-listed-in-current-catalog",
+      "pricing_source": "nous-public-catalog:2026-12-20:not-listed-in-current-catalog",
       "input_rate_per_million": 0.0,
       "output_rate_per_million": 0.0,
       "cached_input_rate_per_million": 0.0,
@@ -1016,7 +1036,7 @@
       "model_id": "ollama-cloud/mistral-large-3",
       "priced_model": "ollama-cloud/mistral-large-3",
       "has_pricing": false,
-      "pricing_source": "ollama-cloud-pricing:2026-11-29:not-listed-in-current-table",
+      "pricing_source": "ollama-cloud-pricing:2026-12-20:not-listed-in-current-table",
       "input_rate_per_million": 0.0,
       "output_rate_per_million": 0.0,
       "cached_input_rate_per_million": 0.0,
@@ -1036,7 +1056,7 @@
       "model_id": "ollama-cloud/nemotron-3-nano",
       "priced_model": "ollama-cloud/nemotron-3-nano",
       "has_pricing": false,
-      "pricing_source": "ollama-cloud-pricing:2026-11-29:not-listed-in-current-table",
+      "pricing_source": "ollama-cloud-pricing:2026-12-20:not-listed-in-current-table",
       "input_rate_per_million": 0.0,
       "output_rate_per_million": 0.0,
       "cached_input_rate_per_million": 0.0,
@@ -1066,7 +1086,7 @@
       "model_id": "ollama-cloud/qwen3.5:397b",
       "priced_model": "ollama-cloud/qwen3.5:397b",
       "has_pricing": false,
-      "pricing_source": "ollama-cloud-pricing:2026-11-29:not-listed-in-current-table",
+      "pricing_source": "ollama-cloud-pricing:2026-12-20:not-listed-in-current-table",
       "input_rate_per_million": 0.0,
       "output_rate_per_million": 0.0,
       "cached_input_rate_per_million": 0.0,
@@ -1132,7 +1152,7 @@
     },
     "ollama-cloud/qwen3.5:397b": {
       "target_model_id": "ollama-cloud/qwen3.5:397b",
-      "pricing_source": "ollama-cloud-pricing:2026-11-29:not-listed-in-current-table"
+      "pricing_source": "ollama-cloud-pricing:2026-12-20:not-listed-in-current-table"
     },
     "ollama-cloud/minimax-m2.7": {
       "target_model_id": "minimax-m2.7",
@@ -1172,7 +1192,7 @@
     },
     "ollama-cloud/mistral-large-3:675b": {
       "target_model_id": "ollama-cloud/mistral-large-3",
-      "pricing_source": "ollama-cloud-pricing:2026-11-29:not-listed-in-current-table"
+      "pricing_source": "ollama-cloud-pricing:2026-12-20:not-listed-in-current-table"
     },
     "ollama-cloud/nemotron-3-ultra": {
       "target_model_id": "ollama-cloud/nemotron-3-ultra",
@@ -1180,7 +1200,7 @@
     },
     "ollama-cloud/nemotron-3-nano:30b": {
       "target_model_id": "ollama-cloud/nemotron-3-nano",
-      "pricing_source": "ollama-cloud-pricing:2026-11-29:not-listed-in-current-table"
+      "pricing_source": "ollama-cloud-pricing:2026-12-20:not-listed-in-current-table"
     },
     "ollama-cloud/nemotron-3-super": {
       "target_model_id": "ollama-cloud/nemotron-3-super",

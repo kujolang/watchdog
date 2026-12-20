@@ -136,13 +136,13 @@ Apply the same command with `--apply` once the dry-run output looks correct.
 
 ## Provider catalog coverage
 
-The local provider catalog is intentionally versioned and explicit. As of December 13, 2026 it includes:
+The local provider catalog is intentionally versioned and explicit. As of December 20, 2026 it includes:
 
 - direct OpenAI text-token models used by AI Chat such as `gpt-4.1`, `gpt-4.1-mini`, and `o4-mini`, plus current Codex/API inventory models `gpt-6.2-astra`, `gpt-6.2-sol`, `gpt-6-astra`, `gpt-6.1-sol`, `gpt-6.1-terra`, `gpt-6-sol`, `gpt-6-luna`, `gpt-5.6-sol`, `gpt-5.6-terra`, `gpt-5.6-luna`, `gpt-5.5`, `gpt-5.4`, and `gpt-5.4-mini`; newly published GPT-6.3 Astra uses OpenAI's current $8 input, $40 output, $0.40 cache-read, and $10 30-minute cache-write standard short-context rates. OpenAI now lists `gpt-5.6-sol` at $5/$30/$0.50/$6.25, and the documented Daybreak Blue alias inherits that basis. GPT-5.6 Cyber and Daybreak Red remain $12.50/$75/$1.25/$15.625. Non-public-API `gpt-5.3-codex-spark` remains explicitly `unknown`
 - direct Anthropic models such as `claude-fable-5.2`, verification-gated `claude-mythos-5`, `claude-mythos-5.1`, and `claude-mythos-5.2`, `claude-sonnet-5`, `claude-sonnet-5.5`, `claude-opus-5.5`, `claude-opus-4.8`, `claude-haiku-5.5`, and `claude-haiku-4.5`; Mythos rows use Anthropic's published API prices and cache rates, official hyphenated API IDs resolve through explicit aliases, and Haiku 5.5 uses the published short-context tier through 100,000 prompt tokens
 - direct Google Gemini models such as `gemini-2.5-pro`, `gemini-2.5-flash`, `gemini-2.5-flash-lite`, `gemini-3.1-flash-lite`, `gemini-3-flash-preview`, `gemini-3.5-flash`, `gemini-3.5-flash-lite`, and `gemini-3.8-flash`; the Gemini 3.8 Flash row records its introductory rate through December 31, 2026
 - direct Moonshot Kimi models such as `kimi-k3`, `kimi-k2.7-code`, `kimi-k2.6`, and `kimi-k2.5`; Kimi K3 includes Moonshot's separately published cache-write rate
-- direct Z.AI, MiniMax, and DeepSeek model IDs already surfaced by AI Chat, plus Z.AI's newly published `glm-5.4` rates; DeepSeek's current `deepseek-flash` and `deepseek-v4.1-flash` IDs plus the legacy `deepseek-chat`, `deepseek-reasoner`, and `deepseek-v4-flash` IDs resolve to the current V4.1 Flash pricing basis. Because DeepSeek varies rates by UTC schedule and Watchdog does not store a pricing-time tier, these rows use the documented peak rates ($0.30 cache-miss input, $0.006 cache-hit input, and $1.20 output per million tokens); `deepseek-v4-pro` likewise uses its peak $1.32/$0.044/$3.96 rates rather than understating requests made during peak hours
+- direct Z.AI, MiniMax, and DeepSeek model IDs already surfaced by AI Chat, plus Z.AI's published `glm-5.4` rates; DeepSeek's current `deepseek-flash` and `deepseek-v4.1-flash` IDs plus the legacy `deepseek-chat`, `deepseek-reasoner`, and `deepseek-v4-flash` IDs now identify `deepseek-v4.1-flash-1214` as their priced model. DeepSeek's December 14 model refresh retained the same rates and API calling IDs. Because DeepSeek varies rates by UTC schedule and Watchdog does not store a pricing-time tier, these rows use the documented peak rates ($0.30 cache-miss input, $0.006 cache-hit input, and $1.20 output per million tokens); `deepseek-v4-pro` likewise uses its peak $1.32/$0.044/$3.96 rates rather than understating requests made during peak hours
 - direct xAI equivalents for the active AI Chat OAuth inventory (`grok-4.20-0309-*`, `grok-4.20-multi-agent-0309`, `grok-4.3`, `grok-4.5`, `grok-4.6`, and `grok-build-0.1`) using xAI's public standard short-context token rates; these are direct-API value estimates, not OAuth subscription invoices
 - Ollama Cloud aliases use Ollama's public per-model token table when an exact route is listed, and otherwise use a defensible public upstream equivalent only when the mapping is exact
 
@@ -166,12 +166,12 @@ the route explicitly `unknown` instead of applying the older rate to new telemet
 
 The current AI Chat Ollama Cloud inventory retains exact published coverage for
 `kimi-k3:cloud`, `gpt-oss:120b`, `gpt-oss:20b`, `gemma4:31b`,
-`nemotron-3-ultra`, and `nemotron-3-super`. The December 13 public pricing table
+`nemotron-3-ultra`, and `nemotron-3-super`. The December 20 public pricing table
 no longer lists `mistral-large-3:675b`, `nemotron-3-nano:30b`, or
 `qwen3.5:397b`, so those consumer suggestions are explicit `unknown` values for
 new telemetry rather than stale catalog estimates.
 
-Nous Portal's current public model catalog and recommendation endpoint provide
+Nous Portal's December 20 public model catalog and recommendation endpoint provide
 an explicit zero token rate for `upstage/solar-mini-4-5:free`. Watchdog records
 that as a zero-rate catalog entry with dated Nous provenance. The previously
 listed `stealth/tinsel-alpha` route is now explicit `unknown`. All five routes in AI Chat's older checked-in Hermes
@@ -187,7 +187,7 @@ Nous or OpenRouter catalogs. Although some suggestions are labeled free by the
 consumer app, Watchdog does not infer a zero token rate from a stale suggestion
 alone. Removed or unlisted OpenRouter suggestions such as `tencent/hy3:free`,
 `poolside/laguna-m1:free`, `inclusionai/ling-3.0-flash-fin:free`,
-`meituan/longcat-2.5-preview:free`, `anthropic/claude-opus-4.8-fast`, and
+`meituan/longcat-2.5-preview:free`, `anthropic/claude-3.7-sonnet`, `anthropic/claude-opus-4.8-fast`, and
 `openrouter/owl-alpha`, `nvidia/nemotron-3-super-120b-a12b:free`, and the Hermes-only `stealth/missingno` are also explicit
 unknowns rather than generic paid fallbacks. The Anthropic fast suggestion is not mapped to direct Fast mode
 pricing because OpenRouter no longer advertises that route and its routing and
