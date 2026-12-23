@@ -19,28 +19,20 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Checkout Kujo runtime repository
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Install published Kujo runtime
+        id: runtime
+        uses: kujolang/kujo/.github/actions/setup-kujo@82c79a67849d8b8c1ddf6998df3a64dea2c7aadc
         with:
-          persist-credentials: false
-          repository: kujolang/kujo
-          ref: 44af277848173664f72ca85f2a1b3b98d634ecdd # Kujo v1.6.0
-          path: kujo-runtime
-
-      - name: Setup Rust toolchain
-        uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable action
+          version: v1.11.0
 
       - name: Setup Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '24.22.1'
 
-      - name: Build Kujo runtime
-        run: cargo build --locked --release --manifest-path kujo-runtime/Cargo.toml
-
       - name: Run full JavaScript regression suite
         env:
-          KUJO_BIN: ${{ github.workspace }}/kujo-runtime/target/release/kujo
+          KUJO_BIN: ${{ steps.runtime.outputs.kujo-path }}
           # GitHub-hosted runners are not the documented 25 ms reference fixture;
           # retain a bounded regression gate while local/Eval runs keep 25 ms.
           WDG_CONNECTED_SOURCES_P95_BUDGET_MS: '75'
@@ -63,7 +55,7 @@ jobs:
 
       - name: Verify runtime measurement HTTP restart and receipt path
         env:
-          KUJO_BIN: ${{ github.workspace }}/kujo-runtime/target/release/kujo
+          KUJO_BIN: ${{ steps.runtime.outputs.kujo-path }}
           RUNLEDGER_REPO: ${{ github.workspace }}/runledger-fixture
         run: node tests/runtime_measurements_adapter_check.js --integration
 
@@ -80,28 +72,20 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Checkout Kujo runtime repository
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Install published Kujo runtime
+        id: runtime
+        uses: kujolang/kujo/.github/actions/setup-kujo@82c79a67849d8b8c1ddf6998df3a64dea2c7aadc
         with:
-          persist-credentials: false
-          repository: kujolang/kujo
-          ref: 44af277848173664f72ca85f2a1b3b98d634ecdd # Kujo v1.6.0
-          path: kujo-runtime
-
-      - name: Setup Rust toolchain
-        uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable action
+          version: v1.11.0
 
       - name: Setup Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '24.22.1'
 
-      - name: Build Kujo runtime
-        run: cargo build --locked --release --manifest-path kujo-runtime/Cargo.toml
-
       - name: Run matrix coverage checks
         env:
-          KUJO_BIN: ${{ github.workspace }}/kujo-runtime/target/release/kujo
+          KUJO_BIN: ${{ steps.runtime.outputs.kujo-path }}
           WDG_API_AUTH_MODE: ${{ matrix.api_auth_mode }}
           WDG_API_AUTH_TOKEN: ci-matrix-api-token
           WDG_RATE_LIMIT_MODE: ${{ matrix.rate_limit_mode }}

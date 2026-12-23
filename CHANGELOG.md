@@ -6,6 +6,11 @@ The format follows Keep a Changelog principles and semantic versioning intent.
 
 ## [Unreleased]
 
+## [2.0.1] - 2026-12-22
+
+- Refresh the OpenRouter catalog and DeepSeek pricing estimates and correct inventory provenance.
+- Verify Watchdog and its runtime measurement adapter on Kujo 1.11.0.
+
 ## [2.0.0] - 2026-12-13
 
 ### Security

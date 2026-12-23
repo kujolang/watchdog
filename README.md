@@ -1,6 +1,6 @@
 # Watchdog
 
-[![Version](https://img.shields.io/badge/version-2.0.0-black)](https://github.com/kujolang/watchdog)
+[![Version](https://img.shields.io/badge/version-2.0.1-black)](https://github.com/kujolang/watchdog)
 [![License](https://img.shields.io/badge/license-MIT-lightgrey)](LICENSE)
 [![built with Kujo](https://img.shields.io/badge/built%20with-Kujo-white.svg)](https://github.com/kujolang/kujo)
 
@@ -14,9 +14,7 @@ Watchdog runs locally by default. Before exposing it to other machines, configur
 
 ## Current release
 
-Watchdog 2.0.0 hardens local deployment defaults, keeps telemetry and export
-state consistent under failure, and updates historical pricing tools. Before
-upgrading, review credential, proxy profile, backup destination, and spool
+Watchdog 2.0.1 refreshes OpenRouter and DeepSeek pricing estimates and records inventory provenance. Before upgrading from 1.x, review credential, proxy profile, backup destination, and spool
 settings in the [changelog](CHANGELOG.md#200---2026-12-13).
 
 ---
@@ -35,7 +33,7 @@ key behavior) to use the proxy.
 
 ## Quick start
 
-Use [Kujo 1.6.0](https://github.com/kujolang/kujo/releases/tag/v1.6.0) for the verified release workflow and runtime-measurement adapter. Watchdog does not authorize execution or replay.
+Use [Kujo 1.11.0](https://github.com/kujolang/kujo/releases/tag/v1.11.0) for the verified release workflow and runtime-measurement adapter. Watchdog does not authorize execution or replay.
 
 ### 1) Start the Watchdog server
 
